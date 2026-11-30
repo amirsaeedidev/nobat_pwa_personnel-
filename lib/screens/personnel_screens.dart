@@ -673,7 +673,6 @@ class _PersonnelSettingsScreenState extends State<PersonnelSettingsScreen> {
  );
 }
 
-class LeaveScreen
 class LeaveScreen extends StatefulWidget {
  const LeaveScreen({super.key});
  @override
