@@ -219,7 +219,7 @@ class _WalletViewState extends State<WalletView> {
       const SizedBox(height: 16),
       const SectionTitle('تاریخچه تراکنش‌ها'),
       const SizedBox(height: 8),
-      SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: List.generate(labels.length, (i) => Padding(padding: const EdgeInsets.only(left: 8), child: ChoiceChip(label: Text(labels[i]), selected: filter == i, onSelected: (_) => setState(() => filter = i))))),
+      SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: List.generate(labels.length, (i) => Padding(padding: const EdgeInsets.only(left: 8), child: ChoiceChip(label: Text(labels[i]), selected: filter == i, onSelected: (_) => setState(() => filter = i)))))),
       for (final entry in filtered) GlassCard(child: Row(children: [
         CircleAvatar(backgroundColor: entry[2].startsWith('+') ? const Color(0xFFE6F0E9) : const Color(0xFFF5E3DF), child: Icon(entry[2].startsWith('+') ? Icons.arrow_downward : Icons.arrow_upward, color: entry[2].startsWith('+') ? green : red)),
         const SizedBox(width: 10),
