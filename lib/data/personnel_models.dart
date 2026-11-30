@@ -22,3 +22,14 @@ class SettlementRequest {
  SettlementStatus status;
  String managerNote;
 }
+
+
+enum ShiftRequestStatus { pending, approved, rejected }
+class WorkShift {
+ WorkShift({required this.weekday,required this.dayName,required this.start,required this.end,this.isHoliday=false,this.note=''});
+ final int weekday; final String dayName; String start,end; bool isHoliday; String note;
+}
+class ShiftChangeRequest {
+ ShiftChangeRequest({required this.id,required this.weekday,required this.dayName,required this.requestedStart,required this.requestedEnd,required this.reason,this.status=ShiftRequestStatus.pending,this.managerReason=''});
+ final String id,dayName,requestedStart,requestedEnd,reason; final int weekday; ShiftRequestStatus status; String managerReason;
+}
