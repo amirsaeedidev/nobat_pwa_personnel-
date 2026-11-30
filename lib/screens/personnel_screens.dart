@@ -367,7 +367,65 @@ class NoticeDetailScreen extends StatelessWidget {
 }
 class NotificationSettingsScreen extends StatefulWidget{const NotificationSettingsScreen({super.key});@override State<NotificationSettingsScreen> createState()=>_NotificationSettingsScreenState();}
 class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>{bool all=true,booking=true,leave=true,settlement=true,manager=true,reminder=true;@override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('تنظیمات اعلان‌ها')),body:ListView(padding:const EdgeInsets.all(16),children:[CardBox(child:Column(children:[SwitchListTile(value:all,onChanged:(v)=>setState(()=>all=v),title:const Text('فعال‌سازی اعلان‌ها')),SwitchListTile(value:booking&&all,onChanged:all?(v)=>setState(()=>booking=v):null,title:const Text('نوبت‌ها')),SwitchListTile(value:leave&&all,onChanged:all?(v)=>setState(()=>leave=v):null,title:const Text('مرخصی‌ها')),SwitchListTile(value:settlement&&all,onChanged:all?(v)=>setState(()=>settlement=v):null,title:const Text('تسویه‌ها')),SwitchListTile(value:manager&&all,onChanged:all?(v)=>setState(()=>manager=v):null,title:const Text('پیام‌های مدیر')),SwitchListTile(value:reminder&&all,onChanged:all?(v)=>setState(()=>reminder=v):null,title:const Text('یادآوری‌ها'))])),const Text('تنظیمات نمایشی هستند و در نسخه فعلی ذخیره نمی‌شوند.',textAlign:TextAlign.center,style:TextStyle(color:muted,fontSize:12))]);}}
-class HoursScreen extends StatelessWidget{const HoursScreen({super.key});static const hours=[('شنبه','۹:۰۰ تا ۱۸:۰۰'),('یکشنبه','۹:۰۰ تا ۱۸:۰۰'),('دوشنبه','۹:۰۰ تا ۱۸:۰۰'),('سه‌شنبه','۹:۰۰ تا ۱۸:۰۰'),('چهارشنبه','۹:۰۰ تا ۱۸:۰۰'),('پنجشنبه','۹:۰۰ تا ۱۴:۰۰'),('جمعه','تعطیل')];@override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('ساعت کاری')),body:ListView(padding:const EdgeInsets.all(16),children:hours.map((h)=>CardBox(child:ListTile(title:Text(h.$1),trailing:Text(h.$2)))).toList()));}
+class HoursScreen extends StatelessWidget{
+ const HoursScreen({super.key});
+ @override Widget build(BuildContext context)=>Consumer<ShiftProvider>(builder:(context,p,_)=>Scaffold(
+  backgroundColor:bg,
+  appBar:AppBar(title:const Text('برنامه شیفت من'),actions:[IconButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ShiftRequestsScreen())),icon:const Icon(Icons.history))]),
+  body:ListView(padding:const EdgeInsets.all(16),children:[
+   Header('برنامه هفتگی','شیفت‌ها، تعطیلات و درخواست تغییر'),
+   CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    const Text('خلاصه هفته',style:TextStyle(fontWeight:FontWeight.bold)),
+    const SizedBox(height:8),
+    Row(children:[Expanded(child:StatCard('روز کاری',digits(p.shifts.where((s)=>!s.isHoliday).length.toString()),Icons.work_outline)),Expanded(child:StatCard('روز تعطیل',digits(p.shifts.where((s)=>s.isHoliday).length.toString()),Icons.beach_access))])
+   ])),
+   ...p.shifts.map((s)=>CardBox(child:ListTile(
+    leading:CircleAvatar(backgroundColor:s.isHoliday?red.withOpacity(.1):const Color(0xFFF5EBDD),child:Icon(s.isHoliday?Icons.beach_access:Icons.schedule,color:s.isHoliday?red:brown)),
+    title:Text(s.dayName,style:const TextStyle(fontWeight:FontWeight.bold)),
+    subtitle:Text(s.isHoliday?'تعطیل'+(s.note.isNotEmpty?' • '+s.note:''):'${digits(s.start)} تا ${digits(s.end)}'),
+    trailing:const Icon(Icons.chevron_left),
+    onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ShiftDetailScreen(weekday:s.weekday)))
+   ))),
+   Heading('درخواست‌های تغییر شیفت',right:digits(p.requests.where((r)=>r.status==ShiftRequestStatus.pending).length.toString()+' در انتظار')),
+   if(p.requests.isEmpty)const Empty('درخواست تغییر برنامه‌ای ثبت نشده است'),
+   ...p.requests.take(3).map((r)=>CardBox(child:ListTile(title:Text(r.dayName),subtitle:Text('${digits(r.requestedStart)} تا ${digits(r.requestedEnd)} • ${r.reason}'),trailing:StateTag('در انتظار',bronze))))
+  ])
+ ));
+}
+class ShiftDetailScreen extends StatefulWidget{const ShiftDetailScreen({super.key,required this.weekday});final int weekday;@override State<ShiftDetailScreen> createState()=>_ShiftDetailScreenState();}
+class _ShiftDetailScreenState extends State<ShiftDetailScreen>{
+ final startCtrl=TextEditingController(),endCtrl=TextEditingController(),noteCtrl=TextEditingController();
+ @override void dispose(){startCtrl.dispose();endCtrl.dispose();noteCtrl.dispose();super.dispose();}
+ @override Widget build(BuildContext context)=>Consumer<ShiftProvider>(builder:(context,p,_) {
+  final s=p.shiftFor(widget.weekday);startCtrl.text=s.start;endCtrl.text=s.end;noteCtrl.text=s.note;
+  return Scaffold(backgroundColor:bg,appBar:AppBar(title:Text('جزئیات شیفت • '+s.dayName)),body:ListView(padding:const EdgeInsets.all(16),children:[
+   CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Text(s.dayName,style:const TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
+    const SizedBox(height:10),
+    SwitchListTile(value:s.isHoliday,onChanged:(v)=>p.updateShift(s.weekday,holiday:v),title:const Text('این روز تعطیل است'),contentPadding:EdgeInsets.zero),
+    if(!s.isHoliday)Row(children:[Expanded(child:TextField(controller:startCtrl,keyboardType:TextInputType.datetime,decoration:const InputDecoration(labelText:'شروع • HH:mm'))),const SizedBox(width:8),Expanded(child:TextField(controller:endCtrl,keyboardType:TextInputType.datetime,decoration:const InputDecoration(labelText:'پایان • HH:mm')))]),
+    TextField(controller:noteCtrl,decoration:const InputDecoration(labelText:'توضیحات / یادداشت روز')),
+    const SizedBox(height:10),
+    FilledButton.icon(onPressed:()=>_save(p,s),icon:const Icon(Icons.save),label:const Text('ذخیره برنامه روز'))
+   ])),
+   if(!s.isHoliday)CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('درخواست تغییر شیفت',style:TextStyle(fontWeight:FontWeight.bold)),const SizedBox(height:8),Text('درخواست تغییر ساعت ثبت می‌شود و نیاز به تأیید مدیر دارد.'),OutlinedButton.icon(onPressed:()=>_request(context,p,s),icon:const Icon(Icons.edit_calendar),label:const Text('درخواست تغییر برنامه'))]))
+  ]));
+ });
+ void _save(ShiftProvider p,WorkShift s){
+  final a=startCtrl.text.trim(),b=endCtrl.text.trim();
+  if(!RegExp(r'^([01]?[0-9]|2[0-3]):[0-5][0-9]$').hasMatch(a)||!RegExp(r'^([01]?[0-9]|2[0-3]):[0-5][0-9]$').hasMatch(b)||b.compareTo(a)<=0){
+   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('ساعت شروع و پایان معتبر وارد کنید. پایان باید بعد از شروع باشد.')));return;
+  }
+  p.updateShift(s.weekday,start:a,end:b,note:noteCtrl.text);ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('برنامه روز ذخیره شد')));
+ }
+ Future<void> _request(BuildContext context,ShiftProvider p,WorkShift s)async{
+  final a=TextEditingController(text:s.start),b=TextEditingController(text:s.end),reason=TextEditingController();
+  await showDialog(context:context,builder:(ctx)=>AlertDialog(title:Text('درخواست تغییر • '+s.dayName),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:a,decoration:const InputDecoration(labelText:'ساعت شروع جدید')),TextField(controller:b,decoration:const InputDecoration(labelText:'ساعت پایان جدید')),TextField(controller:reason,decoration:const InputDecoration(labelText:'دلیل درخواست'))]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('انصراف')),FilledButton(onPressed:(){if(a.text.isEmpty||b.text.isEmpty||reason.text.trim().isEmpty||b.text.compareTo(a.text)<=0){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('اطلاعات درخواست را کامل و معتبر وارد کنید.')));return;}p.requestChange(s.weekday,a.text,b.text,reason.text.trim());Navigator.pop(ctx);ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('درخواست تغییر شیفت ثبت شد')));},child:const Text('ثبت درخواست'))]);
+  a.dispose();b.dispose();reason.dispose();
+ }
+}
+class ShiftRequestsScreen extends StatelessWidget{const ShiftRequestsScreen({super.key});@override Widget build(BuildContext context)=>Consumer<ShiftProvider>(builder:(context,p,_)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('درخواست‌های تغییر شیفت')),body:ListView(padding:const EdgeInsets.all(16),children:[if(p.requests.isEmpty)const Empty('درخواستی ثبت نشده است'),...p.requests.map((r)=>CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(r.dayName,style:const TextStyle(fontWeight:FontWeight.bold)),Text('${digits(r.requestedStart)} تا ${digits(r.requestedEnd)}'),Text(r.reason,style:const TextStyle(color:muted)),StateTag(r.status==ShiftRequestStatus.pending?'در انتظار':r.status==ShiftRequestStatus.approved?'تأیید شده':'رد شده',r.status==ShiftRequestStatus.pending?bronze:r.status==ShiftRequestStatus.approved?green:red),if(r.managerReason.isNotEmpty)Text('دلیل مدیر: '+r.managerReason),if(r.status==ShiftRequestStatus.pending)TextButton(onPressed:()=>p.cancelRequest(r),child:const Text('لغو درخواست'))]))]) ));
+}
 class SupportScreen extends StatelessWidget{const SupportScreen({super.key});@override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('راهنما')),body:const Padding(padding:EdgeInsets.all(16),child:CardBox(child:Text('• مرخصی پس از تأیید مدیر نهایی می‌شود.\n• تغییر یا لغو نوبت نیازمند تأیید مدیر است.\n• مبالغ کیف پول و تراکنش‌ها آزمایشی هستند.\n• اعلان‌ها در این نسخه نمونه محلی هستند.',style:TextStyle(height:2)))));}
 class Header extends StatelessWidget{const Header(this.title,this.subtitle,{this.onTap,this.badge=0});final String title,subtitle;final VoidCallback? onTap;final int badge;@override Widget build(BuildContext context)=>Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontSize:21,fontWeight:FontWeight.w900,color:ink)),Text(subtitle,style:const TextStyle(fontSize:12,color:muted))])),if(onTap!=null)IconButton(onPressed:onTap,icon:Stack(children:[Icon(Icons.notifications_none,color:brown),if(badge>0)const Positioned(right:0,top:0,child:CircleAvatar(radius:4,backgroundColor:red))]))]);}
 class Heading extends StatelessWidget{const Heading(this.text,{this.right});final String text;final String? right;@override Widget build(BuildContext context)=>Row(children:[Expanded(child:Text(text,style:const TextStyle(fontSize:15,fontWeight:FontWeight.bold,color:ink))),if(right!=null)Text(right!,style:const TextStyle(color:bronze,fontSize:11))]);}
