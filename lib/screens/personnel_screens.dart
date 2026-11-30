@@ -300,7 +300,20 @@ class NotificationsScreen extends StatelessWidget {
 IconData _noticeIcon(NoticeCategory c)=>switch(c){NoticeCategory.booking=>Icons.calendar_month,NoticeCategory.leave=>Icons.event_busy,NoticeCategory.settlement=>Icons.account_balance_wallet,NoticeCategory.manager=>Icons.admin_panel_settings,NoticeCategory.general=>Icons.notifications};
 class NoticeDetailScreen extends StatelessWidget {
  const NoticeDetailScreen({super.key,required this.notice});final Notice notice;
- @override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('جزئیات اعلان')),body:ListView(padding:const EdgeInsets.all(16),children:[CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(_noticeIcon(notice.category),color:bronze,size:32),Text(notice.title,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),Text(notice.date,style:const TextStyle(color:muted)),const Divider(),Text(notice.details.isEmpty?notice.body:notice.details,style:const TextStyle(height:1.8)),StateTag('خوانده شده',green)]))]);
+ @override Widget build(BuildContext context)=>Scaffold(
+ backgroundColor:bg,
+ appBar:AppBar(title:const Text('جزئیات اعلان')),
+ body:ListView(padding:const EdgeInsets.all(16),children:[
+ CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+ Icon(_noticeIcon(notice.category),color:bronze,size:32),
+ Text(notice.title,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+ Text(notice.date,style:const TextStyle(color:muted)),
+ const Divider(),
+ Text(notice.details.isEmpty?notice.body:notice.details,style:const TextStyle(height:1.8)),
+ StateTag('خوانده شده',green)
+ ]))
+ ])
+ );
 }
 class NotificationSettingsScreen extends StatefulWidget{const NotificationSettingsScreen({super.key});@override State<NotificationSettingsScreen> createState()=>_NotificationSettingsScreenState();}
 class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>{bool all=true,booking=true,leave=true,settlement=true,manager=true,reminder=true;@override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('تنظیمات اعلان‌ها')),body:ListView(padding:const EdgeInsets.all(16),children:[CardBox(child:Column(children:[SwitchListTile(value:all,onChanged:(v)=>setState(()=>all=v),title:const Text('فعال‌سازی اعلان‌ها')),SwitchListTile(value:booking&&all,onChanged:all?(v)=>setState(()=>booking=v):null,title:const Text('نوبت‌ها')),SwitchListTile(value:leave&&all,onChanged:all?(v)=>setState(()=>leave=v):null,title:const Text('مرخصی‌ها')),SwitchListTile(value:settlement&&all,onChanged:all?(v)=>setState(()=>settlement=v):null,title:const Text('تسویه‌ها')),SwitchListTile(value:manager&&all,onChanged:all?(v)=>setState(()=>manager=v):null,title:const Text('پیام‌های مدیر')),SwitchListTile(value:reminder&&all,onChanged:all?(v)=>setState(()=>reminder=v):null,title:const Text('یادآوری‌ها'))])),const Text('تنظیمات نمایشی هستند و در نسخه فعلی ذخیره نمی‌شوند.',textAlign:TextAlign.center,style:TextStyle(color:muted,fontSize:12))]);}}
