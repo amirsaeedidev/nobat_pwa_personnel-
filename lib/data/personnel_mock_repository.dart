@@ -44,6 +44,18 @@ class PersonnelMockRepository {
   Notice('درخواست مشتری','یک درخواست نوبت جدید برای بررسی دارید.','۲ روز پیش',category:NoticeCategory.booking,details:'درخواست نوبت جدید برای کاشت ناخن دریافت شد.'),
   Notice('مرخصی تأیید شد','درخواست مرخصی شما تأیید شد.','۳ روز پیش',category:NoticeCategory.leave,details:'مرخصی روزانه شما تأیید شده است.')
  ];
+ final shifts=<WorkShift>[
+  WorkShift(weekday:6,dayName:'شنبه',start:'09:00',end:'18:00'),
+  WorkShift(weekday:7,dayName:'یکشنبه',start:'09:00',end:'18:00'),
+  WorkShift(weekday:1,dayName:'دوشنبه',start:'09:00',end:'18:00'),
+  WorkShift(weekday:2,dayName:'سه‌شنبه',start:'09:00',end:'18:00'),
+  WorkShift(weekday:3,dayName:'چهارشنبه',start:'09:00',end:'18:00'),
+  WorkShift(weekday:4,dayName:'پنجشنبه',start:'09:00',end:'14:00'),
+  WorkShift(weekday:5,dayName:'جمعه',start:'',end:'',isHoliday:true,note:'روز تعطیل')
+ ];
+ final shiftRequests=<ShiftChangeRequest>[
+  ShiftChangeRequest(id:'sr1',weekday:4,dayName:'پنجشنبه',requestedStart:'10:00',requestedEnd:'16:00',reason:'نیاز به جابه‌جایی برنامه',status:ShiftRequestStatus.pending)
+ ];
  int get income=>wallet.where((e)=>e.amount>0).fold(0,(s,e)=>s+e.amount);
  int get paid=>wallet.where((e)=>e.amount<0).fold(0,(s,e)=>s+e.amount.abs());
  int get pending=>bookings.where((b)=>b.status==BookingStatus.pending).length;
