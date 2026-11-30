@@ -15,5 +15,6 @@ class PersonnelApp extends StatelessWidget{
  ChangeNotifierProvider(create:(c)=>LeaveProvider(c.read<PersonnelMockRepository>())),
  ChangeNotifierProvider(create:(c)=>CustomerProvider(c.read<PersonnelMockRepository>())),
  ChangeNotifierProvider(create:(c)=>NoticeProvider(c.read<PersonnelMockRepository>())),
+ ChangeNotifierProvider(create:(c)=>ShiftProvider(c.read<PersonnelMockRepository>())),
  ],child:MaterialApp(title:'DateTime | پرسنل',debugShowCheckedModeBanner:false,locale:const Locale('fa','IR'),supportedLocales:const [Locale('fa','IR'),Locale('en','US')],localizationsDelegates:const [GlobalMaterialLocalizations.delegate,GlobalWidgetsLocalizations.delegate,GlobalCupertinoLocalizations.delegate],theme:ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF8B5E3C)),scaffoldBackgroundColor:const Color(0xFFFFF8F0),appBarTheme:const AppBarTheme(backgroundColor:Color(0xFFFFF8F0),surfaceTintColor:Colors.transparent)),builder:(c,child)=>Directionality(textDirection:TextDirection.rtl,child:child??const SizedBox()),home:const PersonnelShell()));
 }
