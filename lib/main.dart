@@ -174,7 +174,7 @@ class _CalendarViewState extends State<CalendarView> {
       GlassCard(child: Column(children: [
         const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('آذر ۱۴۰۵', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), Icon(Icons.chevron_left)]),
         const SizedBox(height: 12),
-        Row(children: ['ش','ی','د','س','چ','پ','ج'].map((weekday) => Expanded(child: Center(child: Text(weekday, style: const TextStyle(color: muted, fontSize: 12)))).toList()),
+        Row(children: ['ش','ی','د','س','چ','پ','ج'].map((weekday) => Expanded(child: Center(child: Text(weekday, style: const TextStyle(color: muted, fontSize: 12))))).toList()),
         const SizedBox(height: 8),
         GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: 7, mainAxisSpacing: 4, crossAxisSpacing: 4, children: dateCells),
       ])),
