@@ -4,7 +4,6 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
 import '../data/personnel_models.dart';
-import '../data/personnel_mock_repository.dart';
 import '../providers/personnel_providers.dart';
 
 typedef AppIconData = List<List<dynamic>>;
@@ -470,13 +469,211 @@ Widget _requestInfo(String label,String value)=>Padding(
  ]),
 );
 
-class PersonnelProfileScreen extends StatefulWidget{const PersonnelProfileScreen({super.key});@override State<PersonnelProfileScreen> createState()=>_PersonnelProfileScreenState();}
-class _PersonnelProfileScreenState extends State<PersonnelProfileScreen>{final name=TextEditingController(text:'آرشکا');final role=TextEditingController(text:'متخصص ناخن');final phone=TextEditingController(text:'۰۹۱۲۳۴۵۶۷۸۹');final bio=TextEditingController(text:'ارائه خدمات تخصصی زیبایی و مراقبت ناخن');bool active=true;@override void dispose(){name.dispose();role.dispose();phone.dispose();bio.dispose();super.dispose();}@override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('پروفایل پرسنل'),actions:[TextButton(onPressed:()=>setState(()=>active=!active),child:Text(active?'فعال':'غیرفعال'))]),body:ListView(padding:const EdgeInsets.all(16),children:[CardBox(child:Column(children:[const CircleAvatar(radius:48,backgroundColor:Color(0xFFF5EBDD),child:AppIcon(HugeIcons.strokeRoundedUser,color:brown,size:48)),const SizedBox(height:8),Text(name.text,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),Text(role.text,style:const TextStyle(color:muted)),const SizedBox(height:8),StateTag(active?'پروفایل فعال':'پروفایل غیرفعال',active?green:red)])),CardBox(child:Column(children:[TextField(controller:name,decoration:const InputDecoration(labelText:'نام و نام خانوادگی'),onChanged:(_)=>setState((){})),TextField(controller:role,decoration:const InputDecoration(labelText:'عنوان شغلی / تخصص'),onChanged:(_)=>setState((){})),TextField(controller:phone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'شماره تماس')),TextField(controller:bio,maxLines:3,decoration:const InputDecoration(labelText:'معرفی کوتاه')),const SizedBox(height:12),SizedBox(width:double.infinity,child:FilledButton(onPressed:()=>ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('پروفایل ذخیره شد (Mock)'))),child:const Text('ذخیره تغییرات'))]))]));}
-
-class PersonnelSettingsScreen extends StatefulWidget{const PersonnelSettingsScreen({super.key});@override State<PersonnelSettingsScreen> createState()=>_PersonnelSettingsScreenState();}
-class _PersonnelSettingsScreenState extends State<PersonnelSettingsScreen>{bool notifications=true,bookingAlerts=true,leaveAlerts=true,dark=false,swipe=true,calendarReminders=true;String dateStyle='شمسی';@override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('تنظیمات')) ,body:ListView(padding:const EdgeInsets.all(16),children:[Heading('تنظیمات شخصی'),CardBox(child:Column(children:[SwitchListTile(value:notifications,onChanged:(v)=>setState(()=>notifications=v),title:const Text('فعال‌سازی اعلان‌ها')),SwitchListTile(value:bookingAlerts,onChanged:(v)=>setState(()=>bookingAlerts=v),title:const Text('اعلان درخواست نوبت')),SwitchListTile(value:leaveAlerts,onChanged:(v)=>setState(()=>leaveAlerts=v),title:const Text('اعلان وضعیت مرخصی')),SwitchListTile(value:calendarReminders,onChanged:(v)=>setState(()=>calendarReminders=v),title:const Text('یادآوری نوبت‌ها'))])),const SizedBox(height:10),Heading('تنظیمات برنامه'),CardBox(child:Column(children:[SwitchListTile(value:dark,onChanged:(v)=>setState(()=>dark=v),title:const Text('حالت تیره (نمایشی)')),SwitchListTile(value:swipe,onChanged:(v)=>setState(()=>swipe=v),title:const Text('فعال‌سازی Swipe درخواست‌ها')),ListTile(title:const Text('تقویم و تاریخ'),subtitle:Text('نمایش تاریخ: $dateStyle'),trailing:DropdownButton<String>(value:dateStyle,items:['شمسی','میلادی'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setState(()=>dateStyle=v??dateStyle))),ListTile(title:const Text('نسخه برنامه'),subtitle:const Text('Personnel PWA • UI Prototype')),const SizedBox(height:8),SizedBox(width:double.infinity,child:OutlinedButton.icon(onPressed:()=>showAboutDialog(context:context,applicationName:'Personnel PWA',applicationVersion:'1.0.0',applicationLegalese:'نسخه آزمایشی پرسنل'),icon:const AppIcon(HugeIcons.strokeRoundedInformationCircle),label:const Text('درباره برنامه')))])),const SizedBox(height:8),const Text('تنظیمات در این نسخه فقط در همین نشست اعمال می‌شوند.',textAlign:TextAlign.center,style:TextStyle(color:muted,fontSize:11))]);}
+class PersonnelProfileScreen extends StatefulWidget {
+ const PersonnelProfileScreen({super.key});
+ @override
+ State<PersonnelProfileScreen> createState()=>_PersonnelProfileScreenState();
 }
 
+class _PersonnelProfileScreenState extends State<PersonnelProfileScreen> {
+ final name=TextEditingController(text:'آرشکا');
+ final role=TextEditingController(text:'متخصص ناخن');
+ final phone=TextEditingController(text:'۰۹۱۲۳۴۵۶۷۸۹');
+ final bio=TextEditingController(text:'ارائه خدمات تخصصی زیبایی و مراقبت ناخن');
+ bool active=true;
+
+ @override
+ void dispose(){
+  name.dispose();
+  role.dispose();
+  phone.dispose();
+  bio.dispose();
+  super.dispose();
+ }
+
+ @override
+ Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:bg,
+  appBar:AppBar(
+   title:const Text('پروفایل پرسنل'),
+   actions:[
+    TextButton(
+     onPressed:()=>setState(()=>active=!active),
+     child:Text(active?'فعال':'غیرفعال'),
+    ),
+   ],
+  ),
+  body:ListView(
+   padding:const EdgeInsets.all(16),
+   children:[
+    CardBox(
+     child:Column(
+      children:[
+       const CircleAvatar(
+        radius:48,
+        backgroundColor:Color(0xFFF5EBDD),
+        child:AppIcon(HugeIcons.strokeRoundedUser,color:brown,size:48),
+       ),
+       const SizedBox(height:8),
+       Text(name.text,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+       Text(role.text,style:const TextStyle(color:muted)),
+       const SizedBox(height:8),
+       StateTag(active?'پروفایل فعال':'پروفایل غیرفعال',active?green:red),
+      ],
+     ),
+    ),
+    CardBox(
+     child:Column(
+      children:[
+       TextField(
+        controller:name,
+        decoration:const InputDecoration(labelText:'نام و نام خانوادگی'),
+        onChanged:(_)=>setState((){}),
+       ),
+       TextField(
+        controller:role,
+        decoration:const InputDecoration(labelText:'عنوان شغلی / تخصص'),
+        onChanged:(_)=>setState((){}),
+       ),
+       TextField(
+        controller:phone,
+        keyboardType:TextInputType.phone,
+        decoration:const InputDecoration(labelText:'شماره تماس'),
+       ),
+       TextField(
+        controller:bio,
+        maxLines:3,
+        decoration:const InputDecoration(labelText:'معرفی کوتاه'),
+       ),
+       const SizedBox(height:12),
+       SizedBox(
+        width:double.infinity,
+        child:FilledButton(
+         onPressed:()=>ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content:Text('پروفایل ذخیره شد (Mock)')),
+         ),
+         child:const Text('ذخیره تغییرات'),
+        ),
+       ),
+      ],
+     ),
+    ),
+   ],
+  ),
+ );
+}
+
+class PersonnelSettingsScreen extends StatefulWidget {
+ const PersonnelSettingsScreen({super.key});
+ @override
+ State<PersonnelSettingsScreen> createState()=>_PersonnelSettingsScreenState();
+}
+
+class _PersonnelSettingsScreenState extends State<PersonnelSettingsScreen> {
+ bool notifications=true;
+ bool bookingAlerts=true;
+ bool leaveAlerts=true;
+ bool dark=false;
+ bool swipe=true;
+ bool calendarReminders=true;
+ String dateStyle='شمسی';
+
+ @override
+ Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:bg,
+  appBar:AppBar(title:const Text('تنظیمات')),
+  body:ListView(
+   padding:const EdgeInsets.all(16),
+   children:[
+    const Heading('تنظیمات شخصی'),
+    CardBox(
+     child:Column(
+      children:[
+       SwitchListTile(
+        value:notifications,
+        onChanged:(value)=>setState(()=>notifications=value),
+        title:const Text('فعال‌سازی اعلان‌ها'),
+       ),
+       SwitchListTile(
+        value:bookingAlerts,
+        onChanged:(value)=>setState(()=>bookingAlerts=value),
+        title:const Text('اعلان درخواست نوبت'),
+       ),
+       SwitchListTile(
+        value:leaveAlerts,
+        onChanged:(value)=>setState(()=>leaveAlerts=value),
+        title:const Text('اعلان وضعیت مرخصی'),
+       ),
+       SwitchListTile(
+        value:calendarReminders,
+        onChanged:(value)=>setState(()=>calendarReminders=value),
+        title:const Text('یادآوری نوبت‌ها'),
+       ),
+      ],
+     ),
+    ),
+    const SizedBox(height:10),
+    const Heading('تنظیمات برنامه'),
+    CardBox(
+     child:Column(
+      children:[
+       SwitchListTile(
+        value:dark,
+        onChanged:(value)=>setState(()=>dark=value),
+        title:const Text('حالت تیره (نمایشی)'),
+       ),
+       SwitchListTile(
+        value:swipe,
+        onChanged:(value)=>setState(()=>swipe=value),
+        title:const Text('فعال‌سازی Swipe درخواست‌ها'),
+       ),
+       ListTile(
+        title:const Text('تقویم و تاریخ'),
+        subtitle:Text('نمایش تاریخ: $dateStyle'),
+        trailing:DropdownButton<String>(
+         value:dateStyle,
+         items:['شمسی','میلادی'].map((value)=>DropdownMenuItem(
+          value:value,
+          child:Text(value),
+         )).toList(),
+         onChanged:(value){
+          if(value!=null)setState(()=>dateStyle=value);
+         },
+        ),
+       ),
+       const ListTile(
+        title:Text('نسخه برنامه'),
+        subtitle:Text('Personnel PWA • UI Prototype'),
+       ),
+       const SizedBox(height:8),
+       SizedBox(
+        width:double.infinity,
+        child:OutlinedButton.icon(
+         onPressed:()=>showAboutDialog(
+          context:context,
+          applicationName:'Personnel PWA',
+          applicationVersion:'1.0.0',
+          applicationLegalese:'نسخه آزمایشی پرسنل',
+         ),
+         icon:const AppIcon(HugeIcons.strokeRoundedInformationCircle),
+         label:const Text('درباره برنامه'),
+        ),
+       ),
+      ],
+     ),
+    ),
+    const SizedBox(height:8),
+    const Text(
+     'تنظیمات در این نسخه فقط در همین نشست اعمال می‌شوند.',
+     textAlign:TextAlign.center,
+     style:TextStyle(color:muted,fontSize:11),
+    ),
+   ],
+  ),
+ );
+}
+
+class LeaveScreen
 class LeaveScreen extends StatefulWidget {
  const LeaveScreen({super.key});
  @override
