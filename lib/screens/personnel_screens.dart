@@ -151,10 +151,10 @@ class _WalletScreenState extends State<WalletScreen>{
 class IncomeChart extends StatelessWidget{
  const IncomeChart({super.key,required this.monthly});final bool monthly;
  @override Widget build(BuildContext context){
- final values=monthly?[2.1,1.4,2.7,1.8,3.2,2.4,3.7]:[.4,.8,1.2,.7,1.6,1.1,2.0];
+ final values=monthly?[1.1,2.1,1.4,2.7,1.8,3.2,2.4,3.7,2.8,3.1,2.5,4.0]:[.4,.8,1.2,.7,1.6,1.1,2.0];
  return Column(children:[
- SizedExpandedChart(values:values,labels:monthly?['۱','۲','۳','۴','۵','۶','۷']:['ش','ی','د','س','چ','پ','ج']),
- Text(monthly?'نمای هفت روز نمونه':'درآمد روزانه هفته',style:const TextStyle(fontSize:11,color:muted))
+ SizedExpandedChart(values:values,labels:monthly?['ف','ا','خ','ت','م','ش','م','آ','آ','د','ب','ا']:['ش','ی','د','س','چ','پ','ج']),
+ Text(monthly?'نمای درآمد ۱۲ ماه نمونه':'درآمد روزانه هفته',style:const TextStyle(fontSize:11,color:muted))
  ]);
  }
 }
