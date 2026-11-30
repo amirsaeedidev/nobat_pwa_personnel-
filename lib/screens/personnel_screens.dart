@@ -148,6 +148,10 @@ class _WalletScreenState extends State<WalletScreen>{
  ...p.settlements.map((e)=>CardBox(child:ListTile(title:Text('تسویه '+money(e.amount)),subtitle:Text(e.date+' • '+settlementLabel(e.status)),trailing:StateTag(settlementLabel(e.status),settlementColor(e.status)),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SettlementDetailScreen(entry:e)))))),
  ]));
 }
+Future<void> showWalletDateRange(BuildContext context,WalletProvider p)async{
+ final picked=await showDateRangePicker(context:context,firstDate:DateTime(1400),lastDate:DateTime(1500),initialDateRange:p.from!=null&&p.to!=null?DateTimeRange(start:p.from!,end:p.to!):null);
+ if(picked!=null)p.setDateRange(picked.start,picked.end);
+}
 class IncomeChart extends StatelessWidget{
  const IncomeChart({super.key,required this.monthly});final bool monthly;
  @override Widget build(BuildContext context){
