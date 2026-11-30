@@ -246,6 +246,8 @@ class ToolsView extends StatelessWidget {
     toolTile(context, Icons.wallet_outlined, 'کیف پول و گزارش', 'درآمد، پرداخت، پورسانت و تسویه', () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const WalletDetailPage()))),
     toolTile(context, Icons.help_outline, 'راهنما و پشتیبانی', 'ارتباط با مدیر مجموعه', () => showDialog<void>(context: context, builder: (_) => const AlertDialog(title: Text('پشتیبانی'), content: Text('برای درخواست پشتیبانی با مدیر مجموعه در ارتباط باشید.')))),
     const SizedBox(height: 12),
+    if (data.leaveHistory.isNotEmpty) const SectionTitle('درخواست‌های مرخصی من'),
+    for (final leave in data.leaveHistory) GlassCard(child: ListTile(leading: const Icon(Icons.pending_actions, color: bronze), title: Text(leave), subtitle: const Text('وضعیت: در انتظار تأیید مدیر', style: TextStyle(color: muted, fontSize: 11)))),
     const Text('نسخه نمایشی فاز اول • بدون اتصال سرور', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 11)),
   ]);
 }
