@@ -224,56 +224,436 @@ class ToolsScreen extends StatelessWidget{
  ]);
 }
 
-class CustomerRequestsScreen extends StatefulWidget{const CustomerRequestsScreen({super.key});@override State<CustomerRequestsScreen> createState()=>_CustomerRequestsScreenState();}
-class _CustomerRequestsScreenState extends State<CustomerRequestsScreen>{
- int filter=0;
- @override Widget build(BuildContext context)=>Consumer<DashboardProvider>(builder:(context,p,_) {
-  final items=p.repo.bookings.where((b)=>filter==0?b.status==BookingStatus.pending:filter==1?b.status==BookingStatus.confirmed:b.status==BookingStatus.cancelled).toList();
-  return Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('درخواست‌های مشتری'),actions:[Padding(padding:const EdgeInsets.all(12),child:Center(child:Text(digits(p.requests.toString()+' جدید'))))]),body:Column(children:[
-   Padding(padding:const EdgeInsets.symmetric(horizontal:12,vertical:8),child:SegmentedButton<int>(segments:const [ButtonSegment(value:0,label:Text('جدید')),ButtonSegment(value:1,label:Text('پذیرفته')),ButtonSegment(value:2,label:Text('رد شده'))],selected:{filter},onSelectionChanged:(v)=>setState(()=>filter=v.first))),
-   Expanded(child:items.isEmpty?const Center(child:Empty('درخواستی در این بخش نیست')):ListView.builder(padding:const EdgeInsets.all(12),itemCount:items.length,itemBuilder:(context,index){final b=items[index];return Padding(padding:const EdgeInsets.only(bottom:10),child:Dismissible(key:ValueKey('req-${b.id}'),direction:filter==0?DismissDirection.horizontal:DismissDirection.none,background:const SwipeBg(true),secondaryBackground:const SwipeBg(false),confirmDismiss:(direction)async{if(filter!=0)return false;final accepted=direction==DismissDirection.startToEnd;final ok=await showDialog<bool>(context:context,builder:(_)=>AlertDialog(title:Text(accepted?'پذیرش درخواست؟':'رد درخواست؟'),content:Text('درخواست ${b.customer} • ${b.service}'),actions:[TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('بازگشت')),FilledButton(onPressed:()=>Navigator.pop(context,true),child:Text(accepted?'قبول':'رد'))]));if(ok==true){p.respond(b.id,accepted);if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(accepted?'درخواست پذیرفته شد':'درخواست رد شد')));}return false;},child:RequestDetailCard(booking:b,onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CustomerRequestDetailScreen(booking:b))))));}))
-  ]));
- }
+class CustomerRequestsScreen extends StatefulWidget {
+ const CustomerRequestsScreen({super.key});
+ @override
+ State<CustomerRequestsScreen> createState()=>_CustomerRequestsScreenState();
 }
 
-class RequestDetailCard extends StatelessWidget{const RequestDetailCard({super.key,required this.booking,required this.onTap});final Booking booking;final VoidCallback onTap;@override Widget build(BuildContext context)=>CardBox(child:InkWell(onTap:onTap,child:Row(children:[const CircleAvatar(backgroundColor:Color(0xFFF5EBDD),child:AppIcon(HugeIcons.strokeRoundedUser,color:brown)),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(booking.customer,style:const TextStyle(fontWeight:FontWeight.bold)),Text(booking.service,style:const TextStyle(color:muted)),Text('${dateText(booking.date)} • ${booking.time}',style:const TextStyle(fontSize:12)),Text(money(booking.price),style:const TextStyle(fontWeight:FontWeight.bold,color:brown))])),const AppIcon(HugeIcons.strokeRoundedChevronLeft)])));}
-class CustomerRequestDetailScreen extends StatelessWidget{const CustomerRequestDetailScreen({super.key,required this.booking});final Booking booking;@override Widget build(BuildContext context)=>Consumer<DashboardProvider>(builder:(context,p,_)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('جزئیات درخواست')),body:ListView(padding:const EdgeInsets.all(16),children:[CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Center(child:CircleAvatar(radius:36,backgroundColor:Color(0xFFF5EBDD),child:AppIcon(HugeIcons.strokeRoundedUser,color:brown,size:32))),const SizedBox(height:10),Center(child:Heading(booking.customer)),const SizedBox(height:14),_requestInfo('خدمت',booking.service),_requestInfo('تاریخ',dateText(booking.date)),_requestInfo('ساعت',booking.time),_requestInfo('مبلغ',money(booking.price)),_requestInfo('وضعیت',booking.status==BookingStatus.pending?'جدید':booking.status==BookingStatus.confirmed?'پذیرفته شده':'رد شده'),if(booking.note.isNotEmpty)_requestInfo('توضیحات',booking.note)])),if(booking.status==BookingStatus.pending)Row(children:[Expanded(child:OutlinedButton.icon(onPressed:(){p.respond(booking.id,false);Navigator.pop(context);},icon:const AppIcon(HugeIcons.strokeRoundedCancel01),label:const Text('رد درخواست'))),const SizedBox(width:10),Expanded(child:FilledButton.icon(onPressed:(){p.respond(booking.id,true);Navigator.pop(context);},icon:const AppIcon(HugeIcons.strokeRoundedCheck),label:const Text('قبول درخواست')))])]));}
-Widget _requestInfo(String label,String value)=>Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Row(children:[SizedBox(width:90,child:Text(label,style:const TextStyle(color:muted))),Expanded(child:Text(value,style:const TextStyle(fontWeight:FontWeight.w600)))]));}
+class _CustomerRequestsScreenState extends State<CustomerRequestsScreen> {
+ int filter=0;
 
-class PersonnelProfileScreen extends StatefulWidget{const PersonnelProfileScreen({super.key});@override State<PersonnelProfileScreen> createState()=>_PersonnelProfileScreenState();}
+ @override
+ Widget build(BuildContext context)=>Consumer<DashboardProvider>(
+  builder:(context,provider,_) {
+   final items=provider.repo.bookings.where((booking) {
+    if(filter==0)return booking.status==BookingStatus.pending;
+    if(filter==1)return booking.status==BookingStatus.confirmed;
+    return booking.status==BookingStatus.cancelled;
+   }).toList();
+
+   return Scaffold(
+    backgroundColor:bg,
+    appBar:AppBar(
+     title:const Text('درخواست‌های مشتری'),
+     actions:[Padding(padding:const EdgeInsets.all(12),child:Center(child:Text(digits(provider.requests.toString()+' جدید'))))],
+    ),
+    body:Column(children:[
+     Padding(
+      padding:const EdgeInsets.symmetric(horizontal:12,vertical:8),
+      child:SegmentedButton<int>(
+       segments:const [
+        ButtonSegment(value:0,label:Text('جدید')),
+        ButtonSegment(value:1,label:Text('پذیرفته')),
+        ButtonSegment(value:2,label:Text('رد شده')),
+       ],
+       selected:{filter},
+       onSelectionChanged:(values)=>setState(()=>filter=values.first),
+      ),
+     ),
+     Expanded(
+      child:items.isEmpty
+       ? const Center(child:Empty('درخواستی در این بخش نیست'))
+       : ListView.builder(
+          padding:const EdgeInsets.all(12),
+          itemCount:items.length,
+          itemBuilder:(context,index) {
+           final booking=items[index];
+           return Padding(
+            padding:const EdgeInsets.only(bottom:10),
+            child:Dismissible(
+             key:ValueKey('req-${booking.id}'),
+             direction:filter==0?DismissDirection.horizontal:DismissDirection.none,
+             background:const SwipeBg(true),
+             secondaryBackground:const SwipeBg(false),
+             confirmDismiss:(direction) async {
+              if(filter!=0)return false;
+              final accepted=direction==DismissDirection.startToEnd;
+              final confirmed=await showDialog<bool>(
+               context:context,
+               builder:(dialogContext)=>AlertDialog(
+                title:Text(accepted?'پذیرش درخواست؟':'رد درخواست؟'),
+                content:Text('درخواست ${booking.customer} • ${booking.service}'),
+                actions:[
+                 TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:const Text('بازگشت')),
+                 FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:Text(accepted?'قبول':'رد')),
+                ],
+               ),
+              );
+              if(confirmed==true) {
+               provider.respond(booking.id,accepted);
+               if(context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                 SnackBar(content:Text(accepted?'درخواست پذیرفته شد':'درخواست رد شد')),
+                );
+               }
+              }
+              return false;
+             },
+             child:RequestDetailCard(
+              booking:booking,
+              onTap:()=>Navigator.push(
+               context,
+               MaterialPageRoute(builder:(_)=>CustomerRequestDetailScreen(booking:booking)),
+              ),
+             ),
+            ),
+           );
+          },
+         ),
+     ),
+    ]),
+   );
+  },
+ );
+}
+
+class RequestDetailCard extends StatelessWidget {
+ const RequestDetailCard({super.key,required this.booking,required this.onTap});
+ final Booking booking;
+ final VoidCallback onTap;
+
+ @override
+ Widget build(BuildContext context)=>CardBox(
+  child:InkWell(
+   onTap:onTap,
+   child:Row(children:[
+    const CircleAvatar(
+     backgroundColor:Color(0xFFF5EBDD),
+     child:AppIcon(HugeIcons.strokeRoundedUser,color:brown),
+    ),
+    const SizedBox(width:10),
+    Expanded(
+     child:Column(
+      crossAxisAlignment:CrossAxisAlignment.start,
+      children:[
+       Text(booking.customer,style:const TextStyle(fontWeight:FontWeight.bold)),
+       Text(booking.service,style:const TextStyle(color:muted)),
+       Text('${dateText(booking.date)} • ${booking.time}',style:const TextStyle(fontSize:12)),
+       Text(money(booking.price),style:const TextStyle(fontWeight:FontWeight.bold,color:brown)),
+      ],
+     ),
+    ),
+    const AppIcon(HugeIcons.strokeRoundedChevronLeft),
+   ]),
+  ),
+ );
+}
+
+class CustomerRequestDetailScreen extends StatelessWidget {
+ const CustomerRequestDetailScreen({super.key,required this.booking});
+ final Booking booking;
+
+ @override
+ Widget build(BuildContext context)=>Consumer<DashboardProvider>(
+  builder:(context,provider,_)=>Scaffold(
+   backgroundColor:bg,
+   appBar:AppBar(title:const Text('جزئیات درخواست')),
+   body:ListView(
+    padding:const EdgeInsets.all(16),
+    children:[
+     CardBox(
+      child:Column(
+       crossAxisAlignment:CrossAxisAlignment.start,
+       children:[
+        const Center(
+         child:CircleAvatar(
+          radius:36,
+          backgroundColor:Color(0xFFF5EBDD),
+          child:AppIcon(HugeIcons.strokeRoundedUser,color:brown,size:32),
+         ),
+        ),
+        const SizedBox(height:10),
+        Center(child:Heading(booking.customer)),
+        const SizedBox(height:14),
+        _requestInfo('خدمت',booking.service),
+        _requestInfo('تاریخ',dateText(booking.date)),
+        _requestInfo('ساعت',booking.time),
+        _requestInfo('مبلغ',money(booking.price)),
+        _requestInfo('وضعیت',booking.status==BookingStatus.pending?'جدید':booking.status==BookingStatus.confirmed?'پذیرفته شده':'رد شده'),
+        if(booking.note.isNotEmpty)_requestInfo('توضیحات',booking.note),
+       ],
+      ),
+     ),
+     if(booking.status==BookingStatus.pending)
+      Row(children:[
+       Expanded(
+        child:OutlinedButton.icon(
+         onPressed:(){provider.respond(booking.id,false);Navigator.pop(context);},
+         icon:const AppIcon(HugeIcons.strokeRoundedCancel01),
+         label:const Text('رد درخواست'),
+        ),
+       ),
+       const SizedBox(width:10),
+       Expanded(
+        child:FilledButton.icon(
+         onPressed:(){provider.respond(booking.id,true);Navigator.pop(context);},
+         icon:const AppIcon(HugeIcons.strokeRoundedCheck),
+         label:const Text('قبول درخواست'),
+        ),
+       ),
+      ]),
+    ],
+   ),
+  ),
+ );
+}
+
+Widget _requestInfo(String label,String value)=>Padding(
+ padding:const EdgeInsets.symmetric(vertical:6),
+ child:Row(children:[
+  SizedBox(width:90,child:Text(label,style:const TextStyle(color:muted))),
+  Expanded(child:Text(value,style:const TextStyle(fontWeight:FontWeight.w600))),
+ ]),
+);
+
+class PersonnelProfileScreenclass PersonnelProfileScreen extends StatefulWidget{const PersonnelProfileScreen({super.key});@override State<PersonnelProfileScreen> createState()=>_PersonnelProfileScreenState();}
 class _PersonnelProfileScreenState extends State<PersonnelProfileScreen>{final name=TextEditingController(text:'آرشکا');final role=TextEditingController(text:'متخصص ناخن');final phone=TextEditingController(text:'۰۹۱۲۳۴۵۶۷۸۹');final bio=TextEditingController(text:'ارائه خدمات تخصصی زیبایی و مراقبت ناخن');bool active=true;@override void dispose(){name.dispose();role.dispose();phone.dispose();bio.dispose();super.dispose();}@override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('پروفایل پرسنل'),actions:[TextButton(onPressed:()=>setState(()=>active=!active),child:Text(active?'فعال':'غیرفعال'))]),body:ListView(padding:const EdgeInsets.all(16),children:[CardBox(child:Column(children:[const CircleAvatar(radius:48,backgroundColor:Color(0xFFF5EBDD),child:AppIcon(HugeIcons.strokeRoundedUser,color:brown,size:48)),const SizedBox(height:8),Text(name.text,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),Text(role.text,style:const TextStyle(color:muted)),const SizedBox(height:8),StateTag(active?'پروفایل فعال':'پروفایل غیرفعال',active?green:red)])),CardBox(child:Column(children:[TextField(controller:name,decoration:const InputDecoration(labelText:'نام و نام خانوادگی'),onChanged:(_)=>setState((){})),TextField(controller:role,decoration:const InputDecoration(labelText:'عنوان شغلی / تخصص'),onChanged:(_)=>setState((){})),TextField(controller:phone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'شماره تماس')),TextField(controller:bio,maxLines:3,decoration:const InputDecoration(labelText:'معرفی کوتاه')),const SizedBox(height:12),SizedBox(width:double.infinity,child:FilledButton(onPressed:()=>ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('پروفایل ذخیره شد (Mock)'))),child:const Text('ذخیره تغییرات'))]))]));}
 
 class PersonnelSettingsScreen extends StatefulWidget{const PersonnelSettingsScreen({super.key});@override State<PersonnelSettingsScreen> createState()=>_PersonnelSettingsScreenState();}
 class _PersonnelSettingsScreenState extends State<PersonnelSettingsScreen>{bool notifications=true,bookingAlerts=true,leaveAlerts=true,dark=false,swipe=true,calendarReminders=true;String dateStyle='شمسی';@override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('تنظیمات')) ,body:ListView(padding:const EdgeInsets.all(16),children:[Heading('تنظیمات شخصی'),CardBox(child:Column(children:[SwitchListTile(value:notifications,onChanged:(v)=>setState(()=>notifications=v),title:const Text('فعال‌سازی اعلان‌ها')),SwitchListTile(value:bookingAlerts,onChanged:(v)=>setState(()=>bookingAlerts=v),title:const Text('اعلان درخواست نوبت')),SwitchListTile(value:leaveAlerts,onChanged:(v)=>setState(()=>leaveAlerts=v),title:const Text('اعلان وضعیت مرخصی')),SwitchListTile(value:calendarReminders,onChanged:(v)=>setState(()=>calendarReminders=v),title:const Text('یادآوری نوبت‌ها'))])),const SizedBox(height:10),Heading('تنظیمات برنامه'),CardBox(child:Column(children:[SwitchListTile(value:dark,onChanged:(v)=>setState(()=>dark=v),title:const Text('حالت تیره (نمایشی)')),SwitchListTile(value:swipe,onChanged:(v)=>setState(()=>swipe=v),title:const Text('فعال‌سازی Swipe درخواست‌ها')),ListTile(title:const Text('تقویم و تاریخ'),subtitle:Text('نمایش تاریخ: $dateStyle'),trailing:DropdownButton<String>(value:dateStyle,items:['شمسی','میلادی'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setState(()=>dateStyle=v??dateStyle))),ListTile(title:const Text('نسخه برنامه'),subtitle:const Text('Personnel PWA • UI Prototype')),const SizedBox(height:8),SizedBox(width:double.infinity,child:OutlinedButton.icon(onPressed:()=>showAboutDialog(context:context,applicationName:'Personnel PWA',applicationVersion:'1.0.0',applicationLegalese:'نسخه آزمایشی پرسنل'),icon:const AppIcon(HugeIcons.strokeRoundedInformationCircle),label:const Text('درباره برنامه')))])),const SizedBox(height:8),const Text('تنظیمات در این نسخه فقط در همین نشست اعمال می‌شوند.',textAlign:TextAlign.center,style:TextStyle(color:muted,fontSize:11))]);}
 }
 
-class LeaveScreen extends StatefulWidget{const LeaveScreen({super.key});@override State<LeaveScreen> createState()=>_LeaveScreenState();}
-class _LeaveScreenState extends State<LeaveScreen>{DateTime from=DateTime.now().add(const Duration(days:1)),to=DateTime.now().add(const Duration(days:1));String type='روزانه',start='09:00',end='17:00';final note=TextEditingController();@override void dispose(){note.dispose();super.dispose();}
-Future<void> pickDate(bool isStart)async{final picked=await showDatePicker(context:context,initialDate:isStart?from:to,firstDate:DateTime.now().subtract(const Duration(days:1)),lastDate:DateTime.now().add(const Duration(days:365)));if(picked!=null)setState((){if(isStart){from=picked;if(to.isBefore(from))to=from;}else{to=picked.isBefore(from)?from:picked;}});}
-Future<String?> pickTime(String initial)async{final parts=initial.split(':');final t=await showTimePicker(context:context,initialTime:TimeOfDay(hour:int.tryParse(parts[0])??9,minute:int.tryParse(parts[1])??0));return t==null?null:'${t.hour.toString().padLeft(2,'0')}:${t.minute.toString().padLeft(2,'0')}';}
-String timeFa(String s)=>digits(s);
-@override Widget build(BuildContext context)=>Consumer<LeaveProvider>(builder:(context,p,_)=>ListView(padding:const EdgeInsets.all(16),children:[
- Header('درخواست مرخصی','ثبت درخواست و پیگیری وضعیت'),
- CardBox(child:Column(children:[
- DropdownButtonFormField<String>(value:type,decoration:const InputDecoration(labelText:'نوع مرخصی'),items:['ساعتی','روزانه','استعلاجی','بدون حقوق'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setState(()=>type=v??type)),
- const SizedBox(height:8),Row(children:[Expanded(child:DatePick('از تاریخ',from,()=>pickDate(true))),const SizedBox(width:8),Expanded(child:DatePick('تا تاریخ',to,()=>pickDate(false)))]),
- if(type=='ساعتی')Padding(padding:const EdgeInsets.only(top:10),child:Row(children:[Expanded(child:OutlinedButton(onPressed:()async{final v=await pickTime(start);if(v!=null)setState(()=>start=v);},child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('ساعت شروع',style:TextStyle(fontSize:11,color:muted)),Text(timeFa(start),style:const TextStyle(fontWeight:FontWeight.bold))]))),const SizedBox(width:8),Expanded(child:OutlinedButton(onPressed:()async{final v=await pickTime(end);if(v!=null)setState(()=>end=v);},child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('ساعت پایان',style:TextStyle(fontSize:11,color:muted)),Text(timeFa(end),style:const TextStyle(fontWeight:FontWeight.bold))])))])),
- TextField(controller:note,maxLines:3,decoration:const InputDecoration(labelText:'دلیل و توضیحات')),
- const SizedBox(height:10),SizedBox(width:double.infinity,child:FilledButton(onPressed:p.busy?null:()async{if(type=='ساعتی'&&end.compareTo(start)<=0){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('ساعت پایان باید بعد از ساعت شروع باشد')));return;}await p.add(from,to,type,note.text,startTime:type=='ساعتی'?start:'',endTime:type=='ساعتی'?end:'');note.clear();if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('درخواست ثبت شد (آزمایشی)')));},child:Text(p.busy?'در حال ثبت…':'ثبت درخواست'))])),
- const SizedBox(height:12),Heading('سوابق درخواست'),
- SegmentedButton<int>(segments:const [ButtonSegment(value:0,label:Text('همه')),ButtonSegment(value:3,label:Text('در انتظار')),ButtonSegment(value:1,label:Text('تأیید')),ButtonSegment(value:2,label:Text('رد شده'))],selected:{p.filter},onSelectionChanged:(v)=>p.setFilter(v.first)),
- const SizedBox(height:8),...p.list.map((l)=>CardBox(child:InkWell(onTap:()=>showLeaveDetail(context,l,p),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
- Row(children:[Expanded(child:Text(l.type,style:const TextStyle(fontWeight:FontWeight.bold))),StateTag(l.status==LeaveStatus.pending?'در انتظار':l.status==LeaveStatus.approved?'تأیید شده':l.status==LeaveStatus.rejected?'رد شده':'لغو شده',l.status==LeaveStatus.pending?bronze:l.status==LeaveStatus.approved?green:l.status==LeaveStatus.rejected?red:muted)]),
- Text('${dateText(l.from)} تا ${dateText(l.to)}'),if(l.type=='ساعتی')Text('${digits(l.startTime)} تا ${digits(l.endTime)}',style:const TextStyle(color:brown)),if(l.note.isNotEmpty)Text(l.note,maxLines:1,overflow:TextOverflow.ellipsis),
- if(l.status==LeaveStatus.pending)Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()=>showDialog<bool>(context:context,builder:(_)=>AlertDialog(title:const Text('لغو درخواست مرخصی؟'),content:const Text('این درخواست هنوز در انتظار بررسی است.'),actions:[TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('بازگشت')),FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('لغو درخواست'))])).then((ok){if(ok==true)p.cancel(l);}),icon:const AppIcon(HugeIcons.strokeRoundedCancelCircle),label:const Text('لغو درخواست')))
- ])))),
- ]));
+class LeaveScreen extends StatefulWidget {
+ const LeaveScreen({super.key});
+ @override
+ State<LeaveScreen> createState()=>_LeaveScreenState();
 }
-void showLeaveDetail(BuildContext context,LeaveRequest l,LeaveProvider p)=>showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(_)=>SafeArea(child:Padding(padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
- Heading('جزئیات درخواست مرخصی'),_requestInfo('نوع',l.type),_requestInfo('تاریخ',dateText(l.from)+(l.to==l.from?'':' تا '+dateText(l.to))),if(l.type=='ساعتی')_requestInfo('ساعت',digits(l.startTime)+' تا '+digits(l.endTime)),_requestInfo('وضعیت',l.status==LeaveStatus.pending?'در انتظار بررسی':l.status==LeaveStatus.approved?'تأیید شده':l.status==LeaveStatus.rejected?'رد شده':'لغو شده'),_requestInfo('توضیحات',l.note.isEmpty?'—':l.note),if(l.status==LeaveStatus.rejected)_requestInfo('دلیل رد مدیر',l.rejectionReason.isEmpty?'دلیلی ثبت نشده':l.rejectionReason),if(l.status==LeaveStatus.pending)SizedBox(width:double.infinity,child:OutlinedButton.icon(onPressed:(){p.cancel(l);Navigator.pop(context);},icon:const AppIcon(HugeIcons.strokeRoundedCancelCircle),label:const Text('لغو درخواست')))
- ]))));
+
+class _LeaveScreenState extends State<LeaveScreen> {
+ DateTime from=DateTime.now().add(const Duration(days:1));
+ DateTime to=DateTime.now().add(const Duration(days:1));
+ String type='روزانه',start='09:00',end='17:00';
+ final note=TextEditingController();
+
+ @override
+ void dispose(){note.dispose();super.dispose();}
+
+ Future<void> pickDate(bool isStart) async {
+  final picked=await showDatePicker(
+   context:context,
+   initialDate:isStart?from:to,
+   firstDate:DateTime.now().subtract(const Duration(days:1)),
+   lastDate:DateTime.now().add(const Duration(days:365)),
+  );
+  if(picked!=null) {
+   setState(() {
+    if(isStart) {
+     from=picked;
+     if(to.isBefore(from))to=from;
+    } else {
+     to=picked.isBefore(from)?from:picked;
+    }
+   });
+  }
+ }
+
+ Future<String?> pickTime(String initial) async {
+  final parts=initial.split(':');
+  final picked=await showTimePicker(
+   context:context,
+   initialTime:TimeOfDay(
+    hour:int.tryParse(parts[0])??9,
+    minute:int.tryParse(parts[1])??0,
+   ),
+  );
+  if(picked==null)return null;
+  return '${picked.hour.toString().padLeft(2,'0')}:${picked.minute.toString().padLeft(2,'0')}';
+ }
+
+ String timeFa(String value)=>digits(value);
+
+ @override
+ Widget build(BuildContext context)=>Consumer<LeaveProvider>(
+  builder:(context,provider,_)=>ListView(
+   padding:const EdgeInsets.all(16),
+   children:[
+    Header('درخواست مرخصی','ثبت درخواست و پیگیری وضعیت'),
+    CardBox(
+     child:Column(children:[
+      DropdownButtonFormField<String>(
+       value:type,
+       decoration:const InputDecoration(labelText:'نوع مرخصی'),
+       items:['ساعتی','روزانه','استعلاجی','بدون حقوق'].map((value)=>DropdownMenuItem(value:value,child:Text(value))).toList(),
+       onChanged:(value)=>setState(()=>type=value??type),
+      ),
+      const SizedBox(height:8),
+      Row(children:[
+       Expanded(child:DatePick('از تاریخ',from,()=>pickDate(true))),
+       const SizedBox(width:8),
+       Expanded(child:DatePick('تا تاریخ',to,()=>pickDate(false))),
+      ]),
+      if(type=='ساعتی')
+       Padding(
+        padding:const EdgeInsets.only(top:10),
+        child:Row(children:[
+         Expanded(
+          child:OutlinedButton(
+           onPressed:() async {
+            final picked=await pickTime(start);
+            if(picked!=null)setState(()=>start=picked);
+           },
+           child:Column(
+            crossAxisAlignment:CrossAxisAlignment.start,
+            children:[
+             const Text('ساعت شروع',style:TextStyle(fontSize:11,color:muted)),
+             Text(timeFa(start),style:const TextStyle(fontWeight:FontWeight.bold)),
+            ],
+           ),
+          ),
+         ),
+         const SizedBox(width:8),
+         Expanded(
+          child:OutlinedButton(
+           onPressed:() async {
+            final picked=await pickTime(end);
+            if(picked!=null)setState(()=>end=picked);
+           },
+           child:Column(
+            crossAxisAlignment:CrossAxisAlignment.start,
+            children:[
+             const Text('ساعت پایان',style:TextStyle(fontSize:11,color:muted)),
+             Text(timeFa(end),style:const TextStyle(fontWeight:FontWeight.bold)),
+            ],
+           ),
+          ),
+         ),
+        ]),
+       ),
+      TextField(controller:note,maxLines:3,decoration:const InputDecoration(labelText:'دلیل و توضیحات')),
+      const SizedBox(height:10),
+      SizedBox(
+       width:double.infinity,
+       child:FilledButton(
+        onPressed:provider.busy?null:() async {
+         if(type=='ساعتی'&&end.compareTo(start)<=0) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('ساعت پایان باید بعد از ساعت شروع باشد')));
+          return;
+         }
+         await provider.add(
+          from,to,type,note.text,
+          startTime:type=='ساعتی'?start:'',
+          endTime:type=='ساعتی'?end:'',
+         );
+         note.clear();
+         if(context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('درخواست ثبت شد (آزمایشی)')));
+         }
+        },
+        child:Text(provider.busy?'در حال ثبت…':'ثبت درخواست'),
+       ),
+      ),
+     ]),
+    ),
+    const SizedBox(height:12),
+    Heading('سوابق درخواست'),
+    SegmentedButton<int>(
+     segments:const [
+      ButtonSegment(value:0,label:Text('همه')),
+      ButtonSegment(value:3,label:Text('در انتظار')),
+      ButtonSegment(value:1,label:Text('تأیید')),
+      ButtonSegment(value:2,label:Text('رد شده')),
+     ],
+     selected:{provider.filter},
+     onSelectionChanged:(values)=>provider.setFilter(values.first),
+    ),
+    const SizedBox(height:8),
+    ...provider.list.map((leave)=>CardBox(
+     child:InkWell(
+      onTap:()=>showLeaveDetail(context,leave,provider),
+      child:Column(
+       crossAxisAlignment:CrossAxisAlignment.start,
+       children:[
+        Row(children:[
+         Expanded(child:Text(leave.type,style:const TextStyle(fontWeight:FontWeight.bold))),
+         StateTag(
+          leave.status==LeaveStatus.pending?'در انتظار':
+          leave.status==LeaveStatus.approved?'تأیید شده':
+          leave.status==LeaveStatus.rejected?'رد شده':'لغو شده',
+          leave.status==LeaveStatus.pending?bronze:
+          leave.status==LeaveStatus.approved?green:
+          leave.status==LeaveStatus.rejected?red:muted,
+         ),
+        ]),
+        Text('${dateText(leave.from)} تا ${dateText(leave.to)}'),
+        if(leave.type=='ساعتی')Text('${digits(leave.startTime)} تا ${digits(leave.endTime)}',style:const TextStyle(color:brown)),
+        if(leave.note.isNotEmpty)Text(leave.note,maxLines:1,overflow:TextOverflow.ellipsis),
+        if(leave.status==LeaveStatus.pending)
+         Align(
+          alignment:Alignment.centerLeft,
+          child:TextButton.icon(
+           onPressed:() async {
+            final confirmed=await showDialog<bool>(
+             context:context,
+             builder:(dialogContext)=>AlertDialog(
+              title:const Text('لغو درخواست مرخصی؟'),
+              content:const Text('این درخواست هنوز در انتظار بررسی است.'),
+              actions:[
+               TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:const Text('بازگشت')),
+               FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:const Text('لغو درخواست')),
+              ],
+             ),
+            );
+            if(confirmed==true)provider.cancel(leave);
+           },
+           icon:const AppIcon(HugeIcons.strokeRoundedCancelCircle),
+           label:const Text('لغو درخواست'),
+          ),
+         ),
+       ],
+      ),
+     ),
+    )),
+   ],
+  ),
+ );
+
+ void showLeaveDetail(BuildContext context,LeaveRequest leave,LeaveProvider provider) {
+  showModalBottomSheet<void>(
+   context:context,
+   isScrollControlled:true,
+   builder:(_)=>SafeArea(
+    child:Padding(
+     padding:const EdgeInsets.all(20),
+     child:Column(
+      mainAxisSize:MainAxisSize.min,
+      crossAxisAlignment:CrossAxisAlignment.start,
+      children:[
+       Heading('جزئیات درخواست مرخصی'),
+       _requestInfo('نوع',leave.type),
+       _requestInfo('تاریخ',dateText(leave.from)+(leave.to==leave.from?'':' تا '+dateText(leave.to))),
+       if(leave.type=='ساعتی')_requestInfo('ساعت',digits(leave.startTime)+' تا '+digits(leave.endTime)),
+       _requestInfo('وضعیت',leave.status==LeaveStatus.pending?'در انتظار بررسی':leave.status==LeaveStatus.approved?'تأیید شده':leave.status==LeaveStatus.rejected?'رد شده':'لغو شده'),
+       _requestInfo('توضیحات',leave.note.isEmpty?'—':leave.note),
+       if(leave.status==LeaveStatus.rejected)_requestInfo('دلیل رد مدیر',leave.rejectionReason.isEmpty?'دلیلی ثبت نشده':leave.rejectionReason),
+       if(leave.status==LeaveStatus.pending)
+        SizedBox(
+         width:double.infinity,
+         child:OutlinedButton.icon(
+          onPressed:(){provider.cancel(leave);Navigator.pop(context);},
+          icon:const AppIcon(HugeIcons.strokeRoundedCancelCircle),
+          label:const Text('لغو درخواست'),
+         ),
+        ),
+      ],
+     ),
+    ),
+   ),
+  );
+ }
 }
-class CustomersScreen extends StatelessWidget {
+
+class CustomersScreenclass CustomersScreen extends StatelessWidget {
  const CustomersScreen({super.key});
  @override
  Widget build(BuildContext context) {
@@ -483,26 +863,219 @@ class _ShiftDetailScreenState extends State<ShiftDetailScreen>{
  }
 
 }
-class ShiftRequestsScreen extends StatelessWidget{const ShiftRequestsScreen({super.key});@override Widget build(BuildContext context)=>Consumer<ShiftProvider>(builder:(context,p,_)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('درخواست‌های تغییر شیفت')),body:ListView(padding:const EdgeInsets.all(16),children:[if(p.requests.isEmpty)const Empty('درخواستی ثبت نشده است'),...p.requests.map((r)=>CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(r.dayName,style:const TextStyle(fontWeight:FontWeight.bold)),Text('${digits(r.requestedStart)} تا ${digits(r.requestedEnd)}'),Text(r.reason,style:const TextStyle(color:muted)),StateTag(r.status==ShiftRequestStatus.pending?'در انتظار':r.status==ShiftRequestStatus.approved?'تأیید شده':'رد شده',r.status==ShiftRequestStatus.pending?bronze:r.status==ShiftRequestStatus.approved?green:red),if(r.managerReason.isNotEmpty)Text('دلیل مدیر: '+r.managerReason),if(r.status==ShiftRequestStatus.pending)TextButton(onPressed:()=>p.cancelRequest(r),child:const Text('لغو درخواست'))]))]) ));
+class ShiftRequestsScreen extends StatelessWidget {
+ const ShiftRequestsScreen({super.key});
+
+ @override
+ Widget build(BuildContext context)=>Consumer<ShiftProvider>(
+  builder:(context,provider,_)=>Scaffold(
+   backgroundColor:bg,
+   appBar:AppBar(title:const Text('درخواست‌های تغییر شیفت')),
+   body:ListView(
+    padding:const EdgeInsets.all(16),
+    children:[
+     if(provider.requests.isEmpty)const Empty('درخواستی ثبت نشده است'),
+     ...provider.requests.map((request)=>CardBox(
+      child:Column(
+       crossAxisAlignment:CrossAxisAlignment.start,
+       children:[
+        Text(request.dayName,style:const TextStyle(fontWeight:FontWeight.bold)),
+        Text('${digits(request.requestedStart)} تا ${digits(request.requestedEnd)}'),
+        Text(request.reason,style:const TextStyle(color:muted)),
+        StateTag(
+         request.status==ShiftRequestStatus.pending?'در انتظار':
+         request.status==ShiftRequestStatus.approved?'تأیید شده':'رد شده',
+         request.status==ShiftRequestStatus.pending?bronze:
+         request.status==ShiftRequestStatus.approved?green:red,
+        ),
+        if(request.managerReason.isNotEmpty)Text('دلیل مدیر: '+request.managerReason),
+        if(request.status==ShiftRequestStatus.pending)
+         TextButton(
+          onPressed:()=>provider.cancelRequest(request),
+          child:const Text('لغو درخواست'),
+         ),
+       ],
+      ),
+     )),
+    ],
+   ),
+  ),
+ );
 }
-class UiKitScreen extends StatefulWidget{const UiKitScreen({super.key});@override State<UiKitScreen> createState()=>_UiKitScreenState();}
-class _UiKitScreenState extends State<UiKitScreen>{
- final formKey=GlobalKey<FormState>();final nameCtrl=TextEditingController();
- @override void dispose(){nameCtrl.dispose();super.dispose();}
- @override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('UI Kit و اجزای مشترک')),body:LayoutBuilder(builder:(context,box)=>ListView(padding:const EdgeInsets.all(16),children:[
-  Header('کامپوننت‌های مشترک','نمایش نمونه وضعیت‌ها و الگوهای یکپارچه'),
-  CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Loading / Skeleton',style:TextStyle(fontWeight:FontWeight.bold)),const SizedBox(height:10),Container(height:14,width:130,decoration:BoxDecoration(color:line,borderRadius:BorderRadius.circular(20))),const SizedBox(height:8),Container(height:10,decoration:BoxDecoration(color:line,borderRadius:BorderRadius.circular(20))),const SizedBox(height:8),Container(height:70,decoration:BoxDecoration(color:line.withOpacity(.5),borderRadius:BorderRadius.circular(14)))])),
-  const Heading('Empty State'),const Empty('موردی برای نمایش وجود ندارد'),
-  CardBox(child:Wrap(spacing:8,runSpacing:8,children:[OutlinedButton(onPressed:()=>showDialog(context:context,builder:(_)=>AlertDialog(title:const Text('Dialog یکپارچه'),content:const Text('الگوی تأیید و هشدار برای استفاده در صفحات.'),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('بستن')),FilledButton(onPressed:()=>Navigator.pop(context),child:const Text('تأیید'))])),child:const Text('نمایش Dialog')),OutlinedButton(onPressed:()=>showModalBottomSheet(context:context,backgroundColor:bg,showDragHandle:true,builder:(_)=>Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('Bottom Sheet مشترک',style:TextStyle(fontWeight:FontWeight.bold)),const SizedBox(height:12),const Text('الگوی انتخاب، جزئیات و اکشن‌های سریع'),FilledButton(onPressed:()=>Navigator.pop(context),child:const Text('بستن'))]))),child:const Text('نمایش Bottom Sheet')),FilledButton(onPressed:()=>ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('عملیات با موفقیت انجام شد'))),child:const Text('پیام موفقیت')),TextButton(onPressed:()=>ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('نمونه پیام خطا / Validation'))),child:const Text('پیام خطا'))])),
-  CardBox(child:Form(key:formKey,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('فرم و Validation',style:TextStyle(fontWeight:FontWeight.bold)),TextFormField(controller:nameCtrl,decoration:const InputDecoration(labelText:'نام (اجباری)'),validator:(v)=>v==null||v.trim().isEmpty?'این فیلد الزامی است':null),const SizedBox(height:8),FilledButton(onPressed:()=>formKey.currentState?.validate(),child:const Text('بررسی فرم'))])),
-  CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Responsive Preview',style:TextStyle(fontWeight:FontWeight.bold)),Text(box.maxWidth<600?'حالت موبایل':'حالت تبلت / دسکتاپ'),Wrap(spacing:8,runSpacing:8,children:[SizedBox(width:box.maxWidth<600?box.maxWidth:150,child:StatCard('موبایل','تک ستون',HugeIcons.strokeRoundedSmartPhone01)),SizedBox(width:box.maxWidth<600?box.maxWidth:150,child:StatCard('تبلت','چند ستون',HugeIcons.strokeRoundedTablet01)),SizedBox(width:box.maxWidth<600?box.maxWidth:150,child:StatCard('دسکتاپ','عرض بیشتر',HugeIcons.strokeRoundedComputer))])]))
- ])));
+
+class UiKitScreen extends StatefulWidget {
+ const UiKitScreen({super.key});
+ @override
+ State<UiKitScreen> createState()=>_UiKitScreenState();
 }
-class SupportScreen extends StatelessWidget{const SupportScreen({super.key});@override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('راهنما')),body:const Padding(padding:EdgeInsets.all(16),child:CardBox(child:Text('• مرخصی پس از تأیید مدیر نهایی می‌شود.\n• تغییر یا لغو نوبت نیازمند تأیید مدیر است.\n• مبالغ کیف پول و تراکنش‌ها آزمایشی هستند.\n• اعلان‌ها در این نسخه نمونه محلی هستند.',style:TextStyle(height:2)))));}
+
+class _UiKitScreenState extends State<UiKitScreen> {
+ final formKey=GlobalKey<FormState>();
+ final nameCtrl=TextEditingController();
+
+ @override
+ void dispose(){nameCtrl.dispose();super.dispose();}
+
+ @override
+ Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:bg,
+  appBar:AppBar(title:const Text('UI Kit و اجزای مشترک')),
+  body:LayoutBuilder(
+   builder:(context,box)=>ListView(
+    padding:const EdgeInsets.all(16),
+    children:[
+     Header('کامپوننت‌های مشترک','نمایش نمونه وضعیت‌ها و الگوهای یکپارچه'),
+     CardBox(
+      child:Column(
+       crossAxisAlignment:CrossAxisAlignment.start,
+       children:[
+        const Text('Loading / Skeleton',style:TextStyle(fontWeight:FontWeight.bold)),
+        const SizedBox(height:10),
+        Container(height:14,width:130,decoration:BoxDecoration(color:line,borderRadius:BorderRadius.circular(20))),
+        const SizedBox(height:8),
+        Container(height:10,decoration:BoxDecoration(color:line,borderRadius:BorderRadius.circular(20))),
+        const SizedBox(height:8),
+        Container(height:70,decoration:BoxDecoration(color:line.withOpacity(.5),borderRadius:BorderRadius.circular(14))),
+       ],
+      ),
+     ),
+     const Heading('Empty State'),
+     const Empty('موردی برای نمایش وجود ندارد'),
+     CardBox(
+      child:Wrap(
+       spacing:8,
+       runSpacing:8,
+       children:[
+        OutlinedButton(
+         onPressed:()=>showDialog<void>(
+          context:context,
+          builder:(dialogContext)=>AlertDialog(
+           title:const Text('Dialog یکپارچه'),
+           content:const Text('الگوی تأیید و هشدار برای استفاده در صفحات.'),
+           actions:[
+            TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('بستن')),
+            FilledButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('تأیید')),
+           ],
+          ),
+         ),
+         child:const Text('نمایش Dialog'),
+        ),
+        OutlinedButton(
+         onPressed:()=>showModalBottomSheet<void>(
+          context:context,
+          backgroundColor:bg,
+          showDragHandle:true,
+          builder:(sheetContext)=>Padding(
+           padding:const EdgeInsets.all(24),
+           child:Column(
+            mainAxisSize:MainAxisSize.min,
+            children:[
+             const Text('Bottom Sheet مشترک',style:TextStyle(fontWeight:FontWeight.bold)),
+             const SizedBox(height:12),
+             const Text('الگوی انتخاب، جزئیات و اکشن‌های سریع'),
+             FilledButton(onPressed:()=>Navigator.pop(sheetContext),child:const Text('بستن')),
+            ],
+           ),
+          ),
+         ),
+         child:const Text('نمایش Bottom Sheet'),
+        ),
+        FilledButton(
+         onPressed:()=>ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('عملیات با موفقیت انجام شد'))),
+         child:const Text('پیام موفقیت'),
+        ),
+        TextButton(
+         onPressed:()=>ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('نمونه پیام خطا / Validation'))),
+         child:const Text('پیام خطا'),
+        ),
+       ],
+      ),
+     ),
+     CardBox(
+      child:Form(
+       key:formKey,
+       child:Column(
+        crossAxisAlignment:CrossAxisAlignment.start,
+        children:[
+         const Text('فرم و Validation',style:TextStyle(fontWeight:FontWeight.bold)),
+         TextFormField(
+          controller:nameCtrl,
+          decoration:const InputDecoration(labelText:'نام (اجباری)'),
+          validator:(value)=>value==null||value.trim().isEmpty?'این فیلد الزامی است':null,
+         ),
+         const SizedBox(height:8),
+         FilledButton(onPressed:()=>formKey.currentState?.validate(),child:const Text('بررسی فرم')),
+        ],
+       ),
+      ),
+     ),
+     CardBox(
+      child:Column(
+       crossAxisAlignment:CrossAxisAlignment.start,
+       children:[
+        const Text('Responsive Preview',style:TextStyle(fontWeight:FontWeight.bold)),
+        Text(box.maxWidth<600?'حالت موبایل':'حالت تبلت / دسکتاپ'),
+        Wrap(
+         spacing:8,
+         runSpacing:8,
+         children:[
+          SizedBox(width:box.maxWidth<600?box.maxWidth:150,child:StatCard('موبایل','تک ستون',HugeIcons.strokeRoundedSmartPhone01)),
+          SizedBox(width:box.maxWidth<600?box.maxWidth:150,child:StatCard('تبلت','چند ستون',HugeIcons.strokeRoundedTablet01)),
+          SizedBox(width:box.maxWidth<600?box.maxWidth:150,child:StatCard('دسکتاپ','عرض بیشتر',HugeIcons.strokeRoundedComputer)),
+         ],
+        ),
+       ],
+      ),
+     ),
+    ],
+   ),
+  ),
+ );
+}
+
+class SupportScreenclass SupportScreen extends StatelessWidget{const SupportScreen({super.key});@override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('راهنما')),body:const Padding(padding:EdgeInsets.all(16),child:CardBox(child:Text('• مرخصی پس از تأیید مدیر نهایی می‌شود.\n• تغییر یا لغو نوبت نیازمند تأیید مدیر است.\n• مبالغ کیف پول و تراکنش‌ها آزمایشی هستند.\n• اعلان‌ها در این نسخه نمونه محلی هستند.',style:TextStyle(height:2)))));}
 class Header extends StatelessWidget{const Header(this.title,this.subtitle,{this.onTap,this.badge=0});final String title,subtitle;final VoidCallback? onTap;final int badge;@override Widget build(BuildContext context)=>Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontSize:21,fontWeight:FontWeight.w900,color:ink)),Text(subtitle,style:const TextStyle(fontSize:12,color:muted))])),if(onTap!=null)IconButton(onPressed:onTap,icon:Stack(children:[AppIcon(HugeIcons.strokeRoundedNotification01,color:brown),if(badge>0)const Positioned(right:0,top:0,child:CircleAvatar(radius:4,backgroundColor:red))]))]);}
 class Heading extends StatelessWidget{const Heading(this.text,{this.right});final String text;final String? right;@override Widget build(BuildContext context)=>Row(children:[Expanded(child:Text(text,style:const TextStyle(fontSize:15,fontWeight:FontWeight.bold,color:ink))),if(right!=null)Text(right!,style:const TextStyle(color:bronze,fontSize:11))]);}
 class CardBox extends StatelessWidget{const CardBox({super.key,required this.child});final Widget child;@override Widget build(BuildContext context)=>Container(margin:const EdgeInsets.only(bottom:10),decoration:BoxDecoration(color:Colors.white.withOpacity(.8),border:Border.all(color:line),borderRadius:BorderRadius.circular(18),boxShadow:[BoxShadow(color:brown.withOpacity(.04),blurRadius:14,offset:const Offset(0,4))]),padding:const EdgeInsets.all(14),child:child);}
-class HeroCard extends StatelessWidget{const HeroCard(this.title,this.amount,this.subtitle,this.metrics);final String title,amount,subtitle;final List<(String,String,AppIconData)> metrics;@override Widget build(BuildContext context)=>CardBox(child:Container(decoration:BoxDecoration(color:brown,borderRadius:BorderRadius.circular(14)),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(color:Colors.white70)),Text(amount,style:const TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.bold)),Text(subtitle,style:const TextStyle(color:Colors.white70,fontSize:11)),const SizedBox(height:12),Row(children:metrics.map((m)=>Expanded(child:Container(margin:const EdgeInsetsDirectional.only(end:6),padding:const EdgeInsets.all(9),decoration:BoxDecoration(color:Colors.white.withOpacity(.15),borderRadius:BorderRadius.circular(12)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[AppIcon(m.$3,color:Colors.white70,size:17),Text(m.$2,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),Text(m.$1,style:const TextStyle(color:Colors.white70,fontSize:10))]))).toList())])));}
+class HeroCard extends StatelessWidget {
+ const HeroCard(this.title,this.amount,this.subtitle,this.metrics);
+ final String title,amount,subtitle;
+ final List<(String,String,AppIconData)> metrics;
+
+ @override
+ Widget build(BuildContext context)=>CardBox(
+  child:Container(
+   decoration:BoxDecoration(color:brown,borderRadius:BorderRadius.circular(14)),
+   padding:const EdgeInsets.all(14),
+   child:Column(
+    crossAxisAlignment:CrossAxisAlignment.start,
+    children:[
+     Text(title,style:const TextStyle(color:Colors.white70)),
+     Text(amount,style:const TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.bold)),
+     Text(subtitle,style:const TextStyle(color:Colors.white70,fontSize:11)),
+     const SizedBox(height:12),
+     Row(
+      children:metrics.map((metric)=>Expanded(
+       child:Container(
+        margin:const EdgeInsetsDirectional.only(end:6),
+        padding:const EdgeInsets.all(9),
+        decoration:BoxDecoration(color:Colors.white.withOpacity(.15),borderRadius:BorderRadius.circular(12)),
+        child:Column(
+         crossAxisAlignment:CrossAxisAlignment.start,
+         children:[
+          AppIcon(metric.$3,color:Colors.white70,size:17),
+          Text(metric.$2,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),
+          Text(metric.$1,style:const TextStyle(color:Colors.white70,fontSize:10)),
+         ],
+        ),
+       ),
+      )).toList(),
+     ),
+    ],
+   ),
+  ),
+ );
+}
 class StatCard extends StatelessWidget{const StatCard(this.title,this.value,this.icon);final String title,value;final AppIconData icon;@override Widget build(BuildContext context)=>CardBox(child:Row(children:[AppIcon(icon,color:bronze),const SizedBox(width:8),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value,style:const TextStyle(fontWeight:FontWeight.bold)),Text(title,style:const TextStyle(color:muted,fontSize:11))]))]));}
 class BookingCard extends StatelessWidget{const BookingCard(this.booking,{this.action,this.onTap});final Booking booking;final VoidCallback? action,onTap;@override Widget build(BuildContext context)=>CardBox(child:Column(children:[InkWell(onTap:onTap,child:Row(children:[Container(width:52,padding:const EdgeInsets.symmetric(vertical:8),decoration:BoxDecoration(color:const Color(0xFFF5EBDD),borderRadius:BorderRadius.circular(10)),child:Text(booking.time,textAlign:TextAlign.center)),const SizedBox(width:9),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(booking.customer,style:const TextStyle(fontWeight:FontWeight.bold)),Text(booking.service,style:const TextStyle(color:muted,fontSize:11))])),StateTag(statusLabel(booking.status),booking.status==BookingStatus.pending?bronze:booking.status==BookingStatus.completed?green:booking.status==BookingStatus.cancelled?red:brown)])),if(booking.requestType!=null)Padding(padding:const EdgeInsets.only(top:8),child:Row(children:[AppIcon(HugeIcons.strokeRoundedInformationCircle,color:booking.requestStatus==BookingRequestStatus.pending?bronze:booking.requestStatus==BookingRequestStatus.approved?green:red,size:16),const SizedBox(width:5),Expanded(child:Text(booking.requestType==BookingRequestType.move?'درخواست تغییر • '+requestStatusLabel(booking.requestStatus):'درخواست لغو • '+requestStatusLabel(booking.requestStatus),style:const TextStyle(fontSize:11,color:muted)))])),if(action!=null)Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:action,icon:const AppIcon(HugeIcons.strokeRoundedMoreHorizontal),label:const Text('مدیریت نوبت')))]));}
 class RequestCard extends StatelessWidget{const RequestCard(this.booking,this.accept,this.reject);final Booking booking;final VoidCallback accept,reject;@override Widget build(BuildContext context)=>Dismissible(key:ValueKey(booking.id),background:const SwipeBg(true),secondaryBackground:const SwipeBg(false),confirmDismiss:(direction)async{if(direction==DismissDirection.startToEnd){accept();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('درخواست پذیرفته شد')));}else{reject();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('درخواست رد شد')));}return true;},child:CardBox(child:Row(children:[const CircleAvatar(backgroundColor:Color(0xFFF5EBDD),child:AppIcon(HugeIcons.strokeRoundedUser,color:brown)),const SizedBox(width:9),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(booking.customer,style:const TextStyle(fontWeight:FontWeight.bold)),Text(booking.service,style:const TextStyle(color:muted,fontSize:11)),Text(dateText(booking.date)+' • '+booking.time,style:const TextStyle(fontSize:11))])),const AppIcon(HugeIcons.strokeRoundedSwipeRight01,color:bronze)])));}
