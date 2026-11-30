@@ -254,38 +254,88 @@ void showLeaveDetail(BuildContext context,LeaveRequest l,LeaveProvider p)=>showM
 }
 class CustomersScreen extends StatelessWidget {
  const CustomersScreen({super.key});
- @override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('مشتریان من')),body:Consumer<CustomerProvider>(builder:(context,p,_)=>ListView(padding:const EdgeInsets.all(16),children:[
- TextField(onChanged:p.query,decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'جستجوی نام یا شماره')),
- const SizedBox(height:8),
- SegmentedButton<int>(segments:const [ButtonSegment(value:0,label:Text('همه')),ButtonSegment(value:1,label:Text('وفادار')),ButtonSegment(value:2,label:Text('جدید'))],selected:{p.segment},onSelectionChanged:(v)=>p.setSegment(v.first)),
- Row(children:[const Text('مرتب‌سازی'),const SizedBox(width:8),Expanded(child:DropdownButton<int>(isExpanded:true,value:p.sort,items:const [DropdownMenuItem(value:0,child:Text('پیش‌فرض')),DropdownMenuItem(value:1,child:Text('کمترین مراجعه')),DropdownMenuItem(value:2,child:Text('نام نزولی')),DropdownMenuItem(value:3,child:Text('نام صعودی'))],onChanged:(v){if(v!=null)p.setSort(v);} ))]),
- Heading('لیست مشتریان',right:digits(p.list.length.toString())+' نفر'),
- if(p.list.isEmpty)const Empty('مشتری یافت نشد'),
- ...p.list.map((c)=>CardBox(child:ListTile(leading:const CircleAvatar(backgroundColor:Color(0xFFF5EBDD),child:Icon(Icons.person,color:brown)),title:Text(c.name),subtitle:Text(c.phone+'\n'+digits(c.visits.toString())+' مراجعه • آخرین مراجعه '+c.lastVisit),isThreeLine:true,trailing:StateTag(c.isLoyal?'وفادار':c.isNew?'جدید':'فعال',c.isLoyal?green:c.isNew?bronze:brown),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CustomerProfileScreen(customer:c)))))
- ])));
+ @override
+ Widget build(BuildContext context) {
+  return Scaffold(
+   backgroundColor:bg,
+   appBar:AppBar(title:const Text('مشتریان من')),
+   body:Consumer<CustomerProvider>(builder:(context,p,_) {
+    return ListView(padding:const EdgeInsets.all(16),children:[
+     TextField(onChanged:p.query,decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'جستجوی نام یا شماره')),
+     const SizedBox(height:8),
+     SegmentedButton<int>(
+      segments:const [ButtonSegment(value:0,label:Text('همه')),ButtonSegment(value:1,label:Text('وفادار')),ButtonSegment(value:2,label:Text('جدید'))],
+      selected:{p.segment},onSelectionChanged:(v)=>p.setSegment(v.first)),
+     Row(children:[
+      const Text('مرتب‌سازی'),const SizedBox(width:8),
+      Expanded(child:DropdownButton<int>(
+       isExpanded:true,value:p.sort,
+       items:const [DropdownMenuItem(value:0,child:Text('پیش‌فرض')),DropdownMenuItem(value:1,child:Text('کمترین مراجعه')),DropdownMenuItem(value:2,child:Text('نام نزولی')),DropdownMenuItem(value:3,child:Text('نام صعودی'))],
+       onChanged:(v){if(v!=null)p.setSort(v);}
+      ))
+     ]),
+     Heading('لیست مشتریان',right:digits(p.list.length.toString())+' نفر'),
+     if(p.list.isEmpty)const Empty('مشتری یافت نشد'),
+     ...p.list.map((c)=>CardBox(child:ListTile(
+      leading:const CircleAvatar(backgroundColor:Color(0xFFF5EBDD),child:Icon(Icons.person,color:brown)),
+      title:Text(c.name),
+      subtitle:Text(c.phone+'\n'+digits(c.visits.toString())+' مراجعه • آخرین مراجعه '+c.lastVisit),
+      isThreeLine:true,
+      trailing:StateTag(c.isLoyal?'وفادار':c.isNew?'جدید':'فعال',c.isLoyal?green:c.isNew?bronze:brown),
+      onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CustomerProfileScreen(customer:c)))
+     )))
+    ]);
+   })
+  );
+ }
 }
 class CustomerProfileScreen extends StatelessWidget {
- const CustomerProfileScreen({super.key,required this.customer});final Customer customer;
- @override Widget build(BuildContext context)=>Consumer<CustomerProvider>(builder:(context,p,_) {
- final bookings=p.history(customer);final total=bookings.fold<int>(0,(sum,b)=>sum+b.price);
- return Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('پروفایل مشتری')),body:ListView(padding:const EdgeInsets.all(16),children:[
- CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
- Row(children:[const CircleAvatar(radius:28,backgroundColor:Color(0xFFF5EBDD),child:Icon(Icons.person,color:brown,size:26)),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(customer.name,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),StateTag(customer.isLoyal?'مشتری وفادار':customer.isNew?'مشتری جدید':'فعال',customer.isLoyal?green:bronze)]))]),
- ListTile(title:const Text('شماره تماس'),subtitle:Text(customer.phone),trailing:IconButton(icon:const Icon(Icons.copy,color:brown),onPressed:()=>Clipboard.setData(ClipboardData(text:customer.phone)))),
- if(customer.email.isNotEmpty)ListTile(title:const Text('ایمیل'),subtitle:Text(customer.email)),
- ListTile(title:const Text('عضویت از'),subtitle:Text(customer.joined)),
- ListTile(title:const Text('امتیاز وفاداری'),subtitle:Text(digits(customer.points.toString())+' امتیاز')),
- if(customer.address.isNotEmpty)ListTile(title:const Text('آدرس'),subtitle:Text(customer.address)),
- if(customer.note.isNotEmpty)ListTile(title:const Text('یادداشت'),subtitle:Text(customer.note)),
- SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>launchUrl(Uri.parse('tel:'+customer.phone.replaceAll('۰','0').replaceAll('۱','1').replaceAll('۲','2').replaceAll('۳','3').replaceAll('۴','4').replaceAll('۵','5').replaceAll('۶','6').replaceAll('۷','7').replaceAll('۸','8').replaceAll('۹','9'))),icon:const Icon(Icons.call),label:const Text('تماس با مشتری')))
- ])),
- Row(children:[Expanded(child:StatCard('مراجعه',digits(customer.visits.toString())+' بار',Icons.repeat)),Expanded(child:StatCard('مجموع مبلغ',money(total),Icons.payments))]),
- Heading('تاریخچه نوبت‌ها',right:digits(bookings.length.toString())+' نوبت'),
- if(bookings.isEmpty)const Empty('تاریخچه‌ای موجود نیست'),
- ...bookings.map((b)=>CardBox(child:ListTile(title:Text(b.service),subtitle:Text(dateText(b.date)+' • '+b.time+' • '+statusLabel(b.status)),trailing:Text(money(b.price),style:const TextStyle(fontWeight:FontWeight.bold,color:brown))))),
- Heading('تاریخچه خدمات و مبالغ'),
- ...bookings.map((b)=>CardBox(child:ListTile(leading:const Icon(Icons.receipt_long,color:bronze),title:Text(b.service),subtitle:Text(dateText(b.date)),trailing:Text(money(b.price))))
- ]);
+ const CustomerProfileScreen({super.key,required this.customer});
+ final Customer customer;
+ @override
+ Widget build(BuildContext context)=>Consumer<CustomerProvider>(builder:(context,p,_) {
+  final bookings=p.history(customer);
+  final total=bookings.fold<int>(0,(sum,b)=>sum+b.price);
+  return Scaffold(
+   backgroundColor:bg,
+   appBar:AppBar(title:const Text('پروفایل مشتری')),
+   body:ListView(padding:const EdgeInsets.all(16),children:[
+    CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Row(children:[
+      const CircleAvatar(radius:28,backgroundColor:Color(0xFFF5EBDD),child:Icon(Icons.person,color:brown,size:26)),
+      const SizedBox(width:12),
+      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+       Text(customer.name,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+       StateTag(customer.isLoyal?'مشتری وفادار':customer.isNew?'مشتری جدید':'فعال',customer.isLoyal?green:bronze)
+      ]))
+     ]),
+     ListTile(title:const Text('شماره تماس'),subtitle:Text(customer.phone),trailing:IconButton(icon:const Icon(Icons.copy,color:brown),onPressed:()=>Clipboard.setData(ClipboardData(text:customer.phone)))),
+     if(customer.email.isNotEmpty)ListTile(title:const Text('ایمیل'),subtitle:Text(customer.email)),
+     ListTile(title:const Text('عضویت از'),subtitle:Text(customer.joined)),
+     ListTile(title:const Text('امتیاز وفاداری'),subtitle:Text(digits(customer.points.toString())+' امتیاز')),
+     if(customer.address.isNotEmpty)ListTile(title:const Text('آدرس'),subtitle:Text(customer.address)),
+     if(customer.note.isNotEmpty)ListTile(title:const Text('یادداشت'),subtitle:Text(customer.note)),
+     SizedBox(width:double.infinity,child:FilledButton.icon(
+      onPressed:()=>launchUrl(Uri.parse('tel:'+customer.phone.replaceAll('۰','0').replaceAll('۱','1').replaceAll('۲','2').replaceAll('۳','3').replaceAll('۴','4').replaceAll('۵','5').replaceAll('۶','6').replaceAll('۷','7').replaceAll('۸','8').replaceAll('۹','9'))),
+      icon:const Icon(Icons.call),label:const Text('تماس با مشتری')
+     ))
+    ])),
+    Row(children:[
+     Expanded(child:StatCard('مراجعه',digits(customer.visits.toString())+' بار',Icons.repeat)),
+     Expanded(child:StatCard('مجموع مبلغ',money(total),Icons.payments))
+    ]),
+    Heading('تاریخچه نوبت‌ها',right:digits(bookings.length.toString())+' نوبت'),
+    if(bookings.isEmpty)const Empty('تاریخچه‌ای موجود نیست'),
+    ...bookings.map((b)=>CardBox(child:ListTile(
+     title:Text(b.service),subtitle:Text(dateText(b.date)+' • '+b.time+' • '+statusLabel(b.status)),
+     trailing:Text(money(b.price),style:const TextStyle(fontWeight:FontWeight.bold,color:brown))
+    ))),
+    Heading('تاریخچه خدمات و مبالغ'),
+    ...bookings.map((b)=>CardBox(child:ListTile(
+     leading:const Icon(Icons.receipt_long,color:bronze),title:Text(b.service),subtitle:Text(dateText(b.date)),trailing:Text(money(b.price))
+    )))
+   ])
+  );
  });
 }
 class NotificationsScreen extends StatelessWidget {
