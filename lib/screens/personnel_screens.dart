@@ -64,7 +64,9 @@ class _CalendarScreenState extends State<CalendarScreen>{
  });
 }
 String statusLabel(BookingStatus s)=>switch(s){BookingStatus.pending=>'در انتظار',BookingStatus.confirmed=>'تأییدشده',BookingStatus.completed=>'انجام‌شده',BookingStatus.cancelled=>'لغوشده'};
-String toEnglishDigits(String value)=>value.replaceAll('۰','0').replaceAll('۱','1').replaceAll('۲','2').replaceAll('۳','3').replaceAll('۴','4').replaceAll('۵','5').replaceAll('۶','6').replaceAll('۷','7').replaceAll('۸','8').replaceAll('۹','9');\nString timeKey(TimeOfDay t)=>t.hour.toString().padLeft(2,'0')+':'+t.minute.toString().padLeft(2,'0');\nString timeKeyFromString(String value){final parts=toEnglishDigits(value).split(':');if(parts.length<2)return value;return parts[0].padLeft(2,'0')+':'+parts[1].padLeft(2,'0');}\nString requestStatusLabel(BookingRequestStatus s)=>switch(s){BookingRequestStatus.pending=>'در انتظار تأیید مدیر',BookingRequestStatus.approved=>'تأیید شده',BookingRequestStatus.rejected=>'رد شده'};
+String toEnglishDigits(String value)=>value.replaceAll('۰','0').replaceAll('۱','1').replaceAll('۲','2').replaceAll('۳','3').replaceAll('۴','4').replaceAll('۵','5').replaceAll('۶','6').replaceAll('۷','7').replaceAll('۸','8').replaceAll('۹','9');
+String timeKey(TimeOfDay t)=>t.hour.toString().padLeft(2,'0')+':'+t.minute.toString().padLeft(2,'0');
+String timeKeyFromString(String value){final parts=toEnglishDigits(value).split(':');if(parts.length<2)return value;return parts[0].padLeft(2,'0')+':'+parts[1].padLeft(2,'0');}\nString requestStatusLabel(BookingRequestStatus s)=>switch(s){BookingRequestStatus.pending=>'در انتظار تأیید مدیر',BookingRequestStatus.approved=>'تأیید شده',BookingRequestStatus.rejected=>'رد شده'};
 class BookingDetailScreen extends StatelessWidget{
  const BookingDetailScreen({super.key,required this.booking,required this.provider});
  final Booking booking;final CalendarProvider provider;
