@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'data/personnel_mock_repository.dart';
 import 'providers/personnel_providers.dart';
 import 'screens/personnel_screens.dart';
