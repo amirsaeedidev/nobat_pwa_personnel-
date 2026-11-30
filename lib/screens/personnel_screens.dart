@@ -61,7 +61,7 @@ class _CalendarScreenState extends State<CalendarScreen>{
      final selected=day.year==p.selected.year&&day.month==p.selected.month&&day.day==p.selected.day;
      final has=p.onDate(day).isNotEmpty;
      final sameMonth=day.month==p.month.month;
-     return InkWell(onTap:()=>p.choose(day),child:Container(margin:const EdgeInsets.all(3),decoration:BoxDecoration(color:selected?brown:null,borderRadius:BorderRadius.circular(10)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(digits(day.day.toString()),style:TextStyle(color:selected?Colors.white:sameMonth?ink:muted.withOpacity(.4)))),if(has)Container(width:4,height:4,margin:const EdgeInsets.only(top:3),decoration:BoxDecoration(color:selected?Colors.white:bronze,shape:BoxShape.circle))])));
+     return InkWell(onTap:()=>p.choose(day),child:Container(margin:const EdgeInsets.all(3),decoration:BoxDecoration(color:selected?brown:null,borderRadius:BorderRadius.circular(10)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(digits(day.day.toString()),style:TextStyle(color:selected?Colors.white:sameMonth?ink:muted.withOpacity(.4))),if(has)Container(width:4,height:4,margin:const EdgeInsets.only(top:3),decoration:BoxDecoration(color:selected?Colors.white:bronze,shape:BoxShape.circle))])));
     })
    ])),
    const SizedBox(height:10),
@@ -188,17 +188,71 @@ class SizedExpandedChart extends StatelessWidget{
  const SizedExpandedChart({super.key,required this.values,required this.labels});final List<double> values;final List<String> labels;
  @override Widget build(BuildContext context)=>SizedBox(height:180,child:Row(crossAxisAlignment:CrossAxisAlignment.end,children:List.generate(values.length,(i)=>Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Column(mainAxisAlignment:MainAxisAlignment.end,children:[Text(values[i].toStringAsFixed(1),style:const TextStyle(fontSize:9,color:muted)),Container(height:values[i]*42,decoration:BoxDecoration(color:bronze,borderRadius:BorderRadius.circular(5))),const SizedBox(height:5),Text(labels[i],style:const TextStyle(fontSize:10))]))))));
 }
-class TransactionDetailScreen extends StatelessWidget{
- const TransactionDetailScreen({super.key,required this.entry});final WalletTransaction entry;
- @override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('جزئیات تراکنش')),body:ListView(padding:const EdgeInsets.all(16),children:[CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Heading(entry.title,right:entry.kind),const SizedBox(height:12),detailRow('تاریخ',entry.date),detailRow('درآمد ناخالص',money(entry.gross)),detailRow('پورسانت',money(entry.commission)),detailRow('کسورات',money(entry.deductions)),detailRow('دریافتی خالص',(entry.net>=0?'+':'−')+money(entry.net)),if(entry.note.isNotEmpty)detailRow('توضیحات',entry.note)]))]);
+class TransactionDetailScreen extends StatelessWidget {
+ const TransactionDetailScreen({super.key,required this.entry});
+ final WalletTransaction entry;
+
+ @override
+ Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:bg,
+  appBar:AppBar(title:const Text('جزئیات تراکنش')),
+  body:ListView(
+   padding:const EdgeInsets.all(16),
+   children:[
+    CardBox(
+     child:Column(
+      crossAxisAlignment:CrossAxisAlignment.start,
+      children:[
+       Heading(entry.title,right:entry.kind),
+       const SizedBox(height:12),
+       detailRow('تاریخ',entry.date),
+       detailRow('درآمد ناخالص',money(entry.gross)),
+       detailRow('پورسانت',money(entry.commission)),
+       detailRow('کسورات',money(entry.deductions)),
+       detailRow('دریافتی خالص',(entry.net>=0?'+':'−')+money(entry.net)),
+       if(entry.note.isNotEmpty)detailRow('توضیحات',entry.note),
+      ],
+     ),
+    ),
+   ],
+  ),
+ );
 }
+Widget detailRow
 Widget detailRow(String title,String value)=>Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Row(children:[Expanded(child:Text(title,style:const TextStyle(color:muted))),Text(value,style:const TextStyle(fontWeight:FontWeight.w700))]));
 String settlementLabel(SettlementStatus s)=>switch(s){SettlementStatus.pending=>'در انتظار بررسی',SettlementStatus.approved=>'تأیید شده',SettlementStatus.paid=>'پرداخت شده',SettlementStatus.rejected=>'رد شده'};
 Color settlementColor(SettlementStatus s)=>s==SettlementStatus.paid?green:s==SettlementStatus.rejected?red:bronze;
-class SettlementDetailScreen extends StatelessWidget{
- const SettlementDetailScreen({super.key,required this.entry});final SettlementRequest entry;
- @override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('جزئیات تسویه')),body:ListView(padding:const EdgeInsets.all(16),children:[CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Heading('درخواست تسویه'),StateTag(settlementLabel(entry.status),settlementColor(entry.status)),const SizedBox(height:12),detailRow('مبلغ درخواست',money(entry.amount)),detailRow('تاریخ ثبت',entry.date),detailRow('وضعیت',settlementLabel(entry.status)),detailRow('توضیحات',entry.note),if(entry.managerNote.isNotEmpty)detailRow('پیام مدیر',entry.managerNote)]))]);
+class SettlementDetailScreen extends StatelessWidget {
+ const SettlementDetailScreen({super.key,required this.entry});
+ final SettlementRequest entry;
+
+ @override
+ Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:bg,
+  appBar:AppBar(title:const Text('جزئیات تسویه')),
+  body:ListView(
+   padding:const EdgeInsets.all(16),
+   children:[
+    CardBox(
+     child:Column(
+      crossAxisAlignment:CrossAxisAlignment.start,
+      children:[
+       const Heading('درخواست تسویه'),
+       StateTag(settlementLabel(entry.status),settlementColor(entry.status)),
+       const SizedBox(height:12),
+       detailRow('مبلغ درخواست',money(entry.amount)),
+       detailRow('تاریخ ثبت',entry.date),
+       detailRow('وضعیت',settlementLabel(entry.status)),
+       detailRow('توضیحات',entry.note),
+       if(entry.managerNote.isNotEmpty)detailRow('پیام مدیر',entry.managerNote),
+      ],
+     ),
+    ),
+   ],
+  ),
+ );
 }
+Future<void> showSettlementRequest
 Future<void> showSettlementRequest(BuildContext context,WalletProvider p)async{
  final amountController=TextEditingController();final noteController=TextEditingController();
  final result=await showDialog<(int,String)>(context:context,builder:(ctx)=>AlertDialog(title:const Text('درخواست تسویه'),content:Column(mainAxisSize:MainAxisSize.min,children:[Text('موجودی قابل درخواست: '+money(p.balance)),TextField(controller:amountController,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'مبلغ تسویه (تومان)')),TextField(controller:noteController,maxLines:2,decoration:const InputDecoration(labelText:'توضیحات'))]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('انصراف')),FilledButton(onPressed:(){final a=int.tryParse(amountController.text.replaceAll(',',''));if(a!=null&&a>0&&a<=p.balance)Navigator.pop(ctx,(a,noteController.text));},child:const Text('ثبت'))]));
@@ -766,8 +820,44 @@ class NoticeDetailScreen extends StatelessWidget {
  ])
  );
 }
-class NotificationSettingsScreen extends StatefulWidget{const NotificationSettingsScreen({super.key});@override State<NotificationSettingsScreen> createState()=>_NotificationSettingsScreenState();}
-class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>{bool all=true,booking=true,leave=true,settlement=true,manager=true,reminder=true;@override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('تنظیمات اعلان‌ها')),body:ListView(padding:const EdgeInsets.all(16),children:[CardBox(child:Column(children:[SwitchListTile(value:all,onChanged:(v)=>setState(()=>all=v),title:const Text('فعال‌سازی اعلان‌ها')),SwitchListTile(value:booking&&all,onChanged:all?(v)=>setState(()=>booking=v):null,title:const Text('نوبت‌ها')),SwitchListTile(value:leave&&all,onChanged:all?(v)=>setState(()=>leave=v):null,title:const Text('مرخصی‌ها')),SwitchListTile(value:settlement&&all,onChanged:all?(v)=>setState(()=>settlement=v):null,title:const Text('تسویه‌ها')),SwitchListTile(value:manager&&all,onChanged:all?(v)=>setState(()=>manager=v):null,title:const Text('پیام‌های مدیر')),SwitchListTile(value:reminder&&all,onChanged:all?(v)=>setState(()=>reminder=v):null,title:const Text('یادآوری‌ها'))])),const Text('تنظیمات نمایشی هستند و در نسخه فعلی ذخیره نمی‌شوند.',textAlign:TextAlign.center,style:TextStyle(color:muted,fontSize:12))]);}}
+class NotificationSettingsScreen extends StatefulWidget {
+ const NotificationSettingsScreen({super.key});
+ @override
+ State<NotificationSettingsScreen> createState()=>_NotificationSettingsScreenState();
+}
+
+class _NotificationSettingsScreenState extends State<NotificationSettingsScreen> {
+ bool all=true,booking=true,leave=true,settlement=true,manager=true,reminder=true;
+
+ @override
+ Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:bg,
+  appBar:AppBar(title:const Text('تنظیمات اعلان‌ها')),
+  body:ListView(
+   padding:const EdgeInsets.all(16),
+   children:[
+    CardBox(
+     child:Column(
+      children:[
+       SwitchListTile(value:all,onChanged:(value)=>setState(()=>all=value),title:const Text('فعال‌سازی اعلان‌ها')),
+       SwitchListTile(value:booking&&all,onChanged:all?(value)=>setState(()=>booking=value):null,title:const Text('نوبت‌ها')),
+       SwitchListTile(value:leave&&all,onChanged:all?(value)=>setState(()=>leave=value):null,title:const Text('مرخصی‌ها')),
+       SwitchListTile(value:settlement&&all,onChanged:all?(value)=>setState(()=>settlement=value):null,title:const Text('تسویه‌ها')),
+       SwitchListTile(value:manager&&all,onChanged:all?(value)=>setState(()=>manager=value):null,title:const Text('پیام‌های مدیر')),
+       SwitchListTile(value:reminder&&all,onChanged:all?(value)=>setState(()=>reminder=value):null,title:const Text('یادآوری‌ها')),
+      ],
+     ),
+    ),
+    const Text(
+     'تنظیمات نمایشی هستند و در نسخه فعلی ذخیره نمی‌شوند.',
+     textAlign:TextAlign.center,
+     style:TextStyle(color:muted,fontSize:12),
+    ),
+   ],
+  ),
+ );
+}
+class HoursScreen
 class HoursScreen extends StatelessWidget{
  const HoursScreen({super.key});
  @override Widget build(BuildContext context)=>Consumer<ShiftProvider>(builder:(context,p,_)=>Scaffold(
