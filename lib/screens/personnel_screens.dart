@@ -1,3 +1,4 @@
+// ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -60,7 +61,7 @@ class _CalendarScreenState extends State<CalendarScreen>{
      final selected=day.year==p.selected.year&&day.month==p.selected.month&&day.day==p.selected.day;
      final has=p.onDate(day).isNotEmpty;
      final sameMonth=day.month==p.month.month;
-     return InkWell(onTap:()=>p.choose(day),child:Container(margin:const EdgeInsets.all(3),decoration:BoxDecoration(color:selected?brown:null,borderRadius:BorderRadius.circular(10)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(digits(day.day.toString()),style:TextStyle(color:selected?Colors.white:sameMonth?ink:muted.withOpacity(.4))),if(has)Container(width:4,height:4,margin:const EdgeInsets.only(top:3),decoration:BoxDecoration(color:selected?Colors.white:bronze,shape:BoxShape.circle))])));
+     return InkWell(onTap:()=>p.choose(day),child:Container(margin:const EdgeInsets.all(3),decoration:BoxDecoration(color:selected?brown:null,borderRadius:BorderRadius.circular(10)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(digits(day.day.toString()),style:TextStyle(color:selected?Colors.white:sameMonth?ink:muted.withValues(alpha:.4))),if(has)Container(width:4,height:4,margin:const EdgeInsets.only(top:3),decoration:BoxDecoration(color:selected?Colors.white:bronze,shape:BoxShape.circle))])));
     })
    ])),
    const SizedBox(height:10),
@@ -69,7 +70,7 @@ class _CalendarScreenState extends State<CalendarScreen>{
     const SizedBox(height:8),
     Row(children:[Expanded(child:StatCard('ساعت‌های آزاد',digits(slots.where((t)=>!bookedTimes.contains(t.format(context))).length.toString()),HugeIcons.strokeRoundedCalendarCheck)),const SizedBox(width:8),Expanded(child:StatCard('ساعت‌های رزرو',digits(p.dayBookings.length.toString()),HugeIcons.strokeRoundedCalendarRemove01))]),
     const SizedBox(height:8),
-    Wrap(spacing:6,runSpacing:6,children:slots.map((t){final key=timeKey(t);final busy=bookedTimes.contains(key);return Container(width:65,padding:const EdgeInsets.symmetric(vertical:8),decoration:BoxDecoration(color:busy?red.withOpacity(.1):green.withOpacity(.1),borderRadius:BorderRadius.circular(8)),child:Column(children:[Text(digits(key),style:TextStyle(color:busy?red:green,fontWeight:FontWeight.bold)),Text(busy?'رزرو':'آزاد',style:TextStyle(color:busy?red:green,fontSize:10))]));}).toList())
+    Wrap(spacing:6,runSpacing:6,children:slots.map((t){final key=timeKey(t);final busy=bookedTimes.contains(key);return Container(width:65,padding:const EdgeInsets.symmetric(vertical:8),decoration:BoxDecoration(color:busy?red.withValues(alpha:.1):green.withValues(alpha:.1),borderRadius:BorderRadius.circular(8)),child:Column(children:[Text(digits(key),style:TextStyle(color:busy?red:green,fontWeight:FontWeight.bold)),Text(busy?'رزرو':'آزاد',style:TextStyle(color:busy?red:green,fontSize:10))]));}).toList())
    ])),
    const SizedBox(height:10),
    Heading('نوبت‌های روز',right:digits(filtered.length.toString())+' مورد'),
@@ -164,7 +165,7 @@ class _WalletScreenState extends State<WalletScreen>{
  const SizedBox(height:12),
  Heading('تراکنش‌ها'),
  Wrap(spacing:5,children:['همه','واریزی','برداشت'].asMap().entries.map((e)=>ChoiceChip(label:Text(e.value),selected:p.filter==e.key,onSelected:(_)=>p.setFilter(e.key))).toList()),
- ...p.transactions.map((e)=>CardBox(child:ListTile(leading:CircleAvatar(backgroundColor:e.net>=0?green.withOpacity(.12):red.withOpacity(.12),child:AppIcon(e.net>=0?HugeIcons.strokeRoundedArrowDown01:HugeIcons.strokeRoundedArrowUp01,color:e.net>=0?green:red)),title:Text(e.title),subtitle:Text(e.date+' • '+e.kind),trailing:Text((e.net>=0?'+':'−')+money(e.net),style:TextStyle(color:e.net>=0?green:red,fontWeight:FontWeight.bold)),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>TransactionDetailScreen(entry:e)))))),
+ ...p.transactions.map((e)=>CardBox(child:ListTile(leading:CircleAvatar(backgroundColor:e.net>=0?green.withValues(alpha:.12):red.withValues(alpha:.12),child:AppIcon(e.net>=0?HugeIcons.strokeRoundedArrowDown01:HugeIcons.strokeRoundedArrowUp01,color:e.net>=0?green:red)),title:Text(e.title),subtitle:Text(e.date+' • '+e.kind),trailing:Text((e.net>=0?'+':'−')+money(e.net),style:TextStyle(color:e.net>=0?green:red,fontWeight:FontWeight.bold)),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>TransactionDetailScreen(entry:e)))))),
  const SizedBox(height:12),
  Heading('تسویه‌ها',right:digits(p.settlements.length.toString())+' مورد'),
  ...p.settlements.map((e)=>CardBox(child:ListTile(title:Text('تسویه '+money(e.amount)),subtitle:Text(e.date+' • '+settlementLabel(e.status)),trailing:StateTag(settlementLabel(e.status),settlementColor(e.status)),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SettlementDetailScreen(entry:e)))))),
@@ -731,7 +732,7 @@ class _LeaveScreenState extends State<LeaveScreen> {
     CardBox(
      child:Column(children:[
       DropdownButtonFormField<String>(
-       value:type,
+       initialValue:type,
        decoration:const InputDecoration(labelText:'نوع مرخصی'),
        items:['ساعتی','روزانه','استعلاجی','بدون حقوق'].map((value)=>DropdownMenuItem(value:value,child:Text(value))).toList(),
        onChanged:(value)=>setState(()=>type=value??type),
@@ -1065,7 +1066,7 @@ class HoursScreen extends StatelessWidget{
     Row(children:[Expanded(child:StatCard('روز کاری',digits(p.shifts.where((s)=>!s.isHoliday).length.toString()),HugeIcons.strokeRoundedWork)),Expanded(child:StatCard('روز تعطیل',digits(p.shifts.where((s)=>s.isHoliday).length.toString()),HugeIcons.strokeRoundedBeach))])
    ])),
    ...p.shifts.map((s)=>CardBox(child:ListTile(
-    leading:CircleAvatar(backgroundColor:s.isHoliday?red.withOpacity(.1):const Color(0xFFF5EBDD),child:AppIcon(s.isHoliday?HugeIcons.strokeRoundedBeach:HugeIcons.strokeRoundedClock01,color:s.isHoliday?red:brown)),
+    leading:CircleAvatar(backgroundColor:s.isHoliday?red.withValues(alpha:.1):const Color(0xFFF5EBDD),child:AppIcon(s.isHoliday?HugeIcons.strokeRoundedBeach:HugeIcons.strokeRoundedClock01,color:s.isHoliday?red:brown)),
     title:Text(s.dayName,style:const TextStyle(fontWeight:FontWeight.bold)),
     subtitle:Text(s.isHoliday?'تعطیل'+(s.note.isNotEmpty?' • '+s.note:''):'${digits(s.start)} تا ${digits(s.end)}'),
     trailing:const AppIcon(HugeIcons.strokeRoundedChevronLeft),
@@ -1219,7 +1220,7 @@ class _UiKitScreenState extends State<UiKitScreen> {
         const SizedBox(height:8),
         Container(height:10,decoration:BoxDecoration(color:line,borderRadius:BorderRadius.circular(20))),
         const SizedBox(height:8),
-        Container(height:70,decoration:BoxDecoration(color:line.withOpacity(.5),borderRadius:BorderRadius.circular(14))),
+        Container(height:70,decoration:BoxDecoration(color:line.withValues(alpha:.5),borderRadius:BorderRadius.circular(14))),
        ],
       ),
      ),
@@ -1320,7 +1321,7 @@ class _UiKitScreenState extends State<UiKitScreen> {
 class SupportScreen extends StatelessWidget{const SupportScreen({super.key});@override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('راهنما')),body:const Padding(padding:EdgeInsets.all(16),child:CardBox(child:Text('• مرخصی پس از تأیید مدیر نهایی می‌شود.\n• تغییر یا لغو نوبت نیازمند تأیید مدیر است.\n• مبالغ کیف پول و تراکنش‌ها آزمایشی هستند.\n• اعلان‌ها در این نسخه نمونه محلی هستند.',style:TextStyle(height:2)))));}
 class Header extends StatelessWidget{const Header(this.title,this.subtitle,{this.onTap,this.badge=0});final String title,subtitle;final VoidCallback? onTap;final int badge;@override Widget build(BuildContext context)=>Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontSize:21,fontWeight:FontWeight.w900,color:ink)),Text(subtitle,style:const TextStyle(fontSize:12,color:muted))])),if(onTap!=null)IconButton(onPressed:onTap,icon:Stack(children:[AppIcon(HugeIcons.strokeRoundedNotification01,color:brown),if(badge>0)const Positioned(right:0,top:0,child:CircleAvatar(radius:4,backgroundColor:red))]))]);}
 class Heading extends StatelessWidget{const Heading(this.text,{this.right});final String text;final String? right;@override Widget build(BuildContext context)=>Row(children:[Expanded(child:Text(text,style:const TextStyle(fontSize:15,fontWeight:FontWeight.bold,color:ink))),if(right!=null)Text(right!,style:const TextStyle(color:bronze,fontSize:11))]);}
-class CardBox extends StatelessWidget{const CardBox({super.key,required this.child});final Widget child;@override Widget build(BuildContext context)=>Container(margin:const EdgeInsets.only(bottom:10),decoration:BoxDecoration(color:Colors.white.withOpacity(.8),border:Border.all(color:line),borderRadius:BorderRadius.circular(18),boxShadow:[BoxShadow(color:brown.withOpacity(.04),blurRadius:14,offset:const Offset(0,4))]),padding:const EdgeInsets.all(14),child:child);}
+class CardBox extends StatelessWidget{const CardBox({super.key,required this.child});final Widget child;@override Widget build(BuildContext context)=>Container(margin:const EdgeInsets.only(bottom:10),decoration:BoxDecoration(color:Colors.white.withValues(alpha:.8),border:Border.all(color:line),borderRadius:BorderRadius.circular(18),boxShadow:[BoxShadow(color:brown.withValues(alpha:.04),blurRadius:14,offset:const Offset(0,4))]),padding:const EdgeInsets.all(14),child:child);}
 class HeroCard extends StatelessWidget {
  const HeroCard(this.title,this.amount,this.subtitle,this.metrics);
  final String title,amount,subtitle;
@@ -1343,7 +1344,7 @@ class HeroCard extends StatelessWidget {
        child:Container(
         margin:const EdgeInsetsDirectional.only(end:6),
         padding:const EdgeInsets.all(9),
-        decoration:BoxDecoration(color:Colors.white.withOpacity(.15),borderRadius:BorderRadius.circular(12)),
+        decoration:BoxDecoration(color:Colors.white.withValues(alpha:.15),borderRadius:BorderRadius.circular(12)),
         child:Column(
          crossAxisAlignment:CrossAxisAlignment.start,
          children:[
@@ -1364,7 +1365,7 @@ class StatCard extends StatelessWidget{const StatCard(this.title,this.value,this
 class BookingCard extends StatelessWidget{const BookingCard(this.booking,{this.action,this.onTap});final Booking booking;final VoidCallback? action,onTap;@override Widget build(BuildContext context)=>CardBox(child:Column(children:[InkWell(onTap:onTap,child:Row(children:[Container(width:52,padding:const EdgeInsets.symmetric(vertical:8),decoration:BoxDecoration(color:const Color(0xFFF5EBDD),borderRadius:BorderRadius.circular(10)),child:Text(booking.time,textAlign:TextAlign.center)),const SizedBox(width:9),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(booking.customer,style:const TextStyle(fontWeight:FontWeight.bold)),Text(booking.service,style:const TextStyle(color:muted,fontSize:11))])),StateTag(statusLabel(booking.status),booking.status==BookingStatus.pending?bronze:booking.status==BookingStatus.completed?green:booking.status==BookingStatus.cancelled?red:brown)])),if(booking.requestType!=null)Padding(padding:const EdgeInsets.only(top:8),child:Row(children:[AppIcon(HugeIcons.strokeRoundedInformationCircle,color:booking.requestStatus==BookingRequestStatus.pending?bronze:booking.requestStatus==BookingRequestStatus.approved?green:red,size:16),const SizedBox(width:5),Expanded(child:Text(booking.requestType==BookingRequestType.move?'درخواست تغییر • '+requestStatusLabel(booking.requestStatus):'درخواست لغو • '+requestStatusLabel(booking.requestStatus),style:const TextStyle(fontSize:11,color:muted)))])),if(action!=null)Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:action,icon:const AppIcon(HugeIcons.strokeRoundedMoreHorizontal),label:const Text('مدیریت نوبت')))]));}
 class RequestCard extends StatelessWidget{const RequestCard(this.booking,this.accept,this.reject);final Booking booking;final VoidCallback accept,reject;@override Widget build(BuildContext context)=>Dismissible(key:ValueKey(booking.id),background:const SwipeBg(true),secondaryBackground:const SwipeBg(false),confirmDismiss:(direction)async{if(direction==DismissDirection.startToEnd){accept();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('درخواست پذیرفته شد')));}else{reject();ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('درخواست رد شد')));}return true;},child:CardBox(child:Row(children:[const CircleAvatar(backgroundColor:Color(0xFFF5EBDD),child:AppIcon(HugeIcons.strokeRoundedUser,color:brown)),const SizedBox(width:9),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(booking.customer,style:const TextStyle(fontWeight:FontWeight.bold)),Text(booking.service,style:const TextStyle(color:muted,fontSize:11)),Text(dateText(booking.date)+' • '+booking.time,style:const TextStyle(fontSize:11))])),const AppIcon(HugeIcons.strokeRoundedSwipeRight01,color:bronze)])));}
 class SwipeBg extends StatelessWidget{const SwipeBg(this.accept);final bool accept;@override Widget build(BuildContext context)=>Container(alignment:accept?Alignment.centerRight:Alignment.centerLeft,padding:const EdgeInsets.symmetric(horizontal:20),decoration:BoxDecoration(color:accept?green:red,borderRadius:BorderRadius.circular(16)),child:AppIcon(accept?HugeIcons.strokeRoundedCheckmarkCircle01:HugeIcons.strokeRoundedCancel01,color:Colors.white));}
-class StateTag extends StatelessWidget{const StateTag(this.label,this.color);final String label;final Color color;@override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:5),decoration:BoxDecoration(color:color.withOpacity(.12),borderRadius:BorderRadius.circular(30)),child:Text(label,style:TextStyle(color:color,fontSize:10,fontWeight:FontWeight.bold)));}
+class StateTag extends StatelessWidget{const StateTag(this.label,this.color);final String label;final Color color;@override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:5),decoration:BoxDecoration(color:color.withValues(alpha:.12),borderRadius:BorderRadius.circular(30)),child:Text(label,style:TextStyle(color:color,fontSize:10,fontWeight:FontWeight.bold)));}
 class Empty extends StatelessWidget{const Empty(this.label);final String label;@override Widget build(BuildContext context)=>CardBox(child:Center(child:Text(label,style:const TextStyle(color:muted))));}
 class ToolLink extends StatelessWidget{const ToolLink(this.icon,this.title,this.subtitle,this.page);final AppIconData icon;final String title,subtitle;final Widget page;@override Widget build(BuildContext context)=>CardBox(child:ListTile(leading:Container(width:42,height:42,decoration:BoxDecoration(color:const Color(0xFFF5EBDD),borderRadius:BorderRadius.circular(12)),child:AppIcon(icon,color:brown)),title:Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(subtitle,style:const TextStyle(fontSize:11,color:muted)),trailing:const AppIcon(HugeIcons.strokeRoundedChevronLeft),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>page))));}
 class DatePick extends StatelessWidget{const DatePick(this.label,this.date,this.tap);final String label;final DateTime date;final VoidCallback tap;@override Widget build(BuildContext context)=>OutlinedButton(onPressed:tap,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:const TextStyle(fontSize:11,color:muted)),Text(dateText(date),style:const TextStyle(fontWeight:FontWeight.bold))]));}
