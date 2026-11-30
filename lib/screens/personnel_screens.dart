@@ -113,8 +113,72 @@ Future<void> showBookingMenu(BuildContext context,CalendarProvider p,Booking b) 
   if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('درخواست لغو برای مدیر ارسال شد (نمونه)')));
  }
 }
-class WalletScreen extends StatelessWidget{const WalletScreen({super.key});@override Widget build(BuildContext context)=>Consumer<WalletProvider>(builder:(context,p,_)=>ListView(padding:const EdgeInsets.all(16),children:[Header('کیف پول من','درآمد و تسویه حساب'),HeroCard('مانده قابل پرداخت',money(p.repo.income+p.repo.wallet.fold<int>(0,(sum,e)=>sum+(e.amount<0?e.amount:0))),'مانده محاسبه‌شده از تراکنش‌های نمونه',[('درآمد',money(p.repo.income),Icons.trending_up),('پرداختی',money(p.repo.paid),Icons.payments)]),Row(children:[Expanded(child:StatCard('پورسانت','۳۵٪',Icons.percent)),const SizedBox(width:8),Expanded(child:StatCard('تراکنش',digits(p.repo.wallet.length.toString()),Icons.swap_vert))]),const SizedBox(height:12),Heading('تاریخچه تراکنش'),Wrap(spacing:5,children:['همه','درآمد','پرداختی'].asMap().entries.map((e)=>ChoiceChip(label:Text(e.value),selected:p.filter==e.key,onSelected:(_)=>p.setFilter(e.key))).toList()),...p.list.map((e)=>CardBox(child:ListTile(leading:CircleAvatar(backgroundColor:e.amount>=0?const Color(0xFFE6F0E9):const Color(0xFFF5E3DF),child:Icon(e.amount>=0?Icons.arrow_downward:Icons.arrow_upward,color:e.amount>=0?green:red)),title:Text(e.title),subtitle:Text(e.date),trailing:Text((e.amount>=0?'+':'−')+money(e.amount),style:TextStyle(color:e.amount>=0?green:red,fontWeight:FontWeight.bold))))),OutlinedButton.icon(onPressed:()=>showDialog<void>(context:context,builder:(_)=>const AlertDialog(title:Text('گزارش تسویه'),content:Text('امکانات تسویه پس از اتصال به مدیر فعال می‌شوند.'))),icon:const Icon(Icons.receipt_long),label:const Text('گزارش تسویه')) ]));}
-
+class WalletScreen extends StatefulWidget{const WalletScreen({super.key});@override State<WalletScreen> createState()=>_WalletScreenState();}
+class _WalletScreenState extends State<WalletScreen>{
+ @override Widget build(BuildContext context)=>Consumer<WalletProvider>(builder:(context,p,_)=>ListView(padding:const EdgeInsets.all(16),children:[
+ Header('کیف پول من','درآمد، کسورات و درخواست تسویه'),
+ HeroCard('مانده قابل تسویه',money(p.balance),'جمع خالص تراکنش‌های Mock',[('درآمد خالص',money(p.netIncome),Icons.trending_up),('تسویه‌ها',digits(p.settlements.length.toString()),Icons.receipt_long)]),
+ const SizedBox(height:10),
+ GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,childAspectRatio:1.9,crossAxisSpacing:8,mainAxisSpacing:8,children:[
+ StatCard('درآمد ناخالص',money(p.gross),Icons.payments),
+ StatCard('پورسانت',money(p.commission),Icons.percent),
+ StatCard('کسورات',money(p.deductions),Icons.remove_circle_outline),
+ StatCard('دریافتی خالص',money(p.netIncome),Icons.account_balance_wallet)
+ ]),
+ const SizedBox(height:12),
+ CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+ Heading('نمودار درآمد',right:p.period==0?'هفتگی':'ماهانه'),
+ SegmentedButton<int>(segments:const [ButtonSegment(value:0,label:Text('هفتگی')),ButtonSegment(value:1,label:Text('ماهانه'))],selected:{p.period},onSelectionChanged:(v)=>p.setPeriod(v.first)),
+ const SizedBox(height:10),
+ SizedBox(height:220,child:IncomeChart(monthly:p.period==1))
+ ])),
+ const SizedBox(height:12),
+ CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+ Heading('درخواست تسویه'),
+ Text('موجودی قابل درخواست: '+money(p.balance),style:const TextStyle(color:muted)),
+ const SizedBox(height:8),
+ SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>showSettlementRequest(context,p),icon:const Icon(Icons.request_quote),label:const Text('ثبت درخواست تسویه')))
+ ])),
+ const SizedBox(height:12),
+ Heading('تراکنش‌ها'),
+ Wrap(spacing:5,children:['همه','واریزی','برداشت'].asMap().entries.map((e)=>ChoiceChip(label:Text(e.value),selected:p.filter==e.key,onSelected:(_)=>p.setFilter(e.key))).toList()),
+ ...p.transactions.map((e)=>CardBox(child:ListTile(leading:CircleAvatar(backgroundColor:e.net>=0?green.withOpacity(.12):red.withOpacity(.12),child:Icon(e.net>=0?Icons.arrow_downward:Icons.arrow_upward,color:e.net>=0?green:red)),title:Text(e.title),subtitle:Text(e.date+' • '+e.kind),trailing:Text((e.net>=0?'+':'−')+money(e.net),style:TextStyle(color:e.net>=0?green:red,fontWeight:FontWeight.bold)),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>TransactionDetailScreen(entry:e)))))),
+ const SizedBox(height:12),
+ Heading('تسویه‌ها',right:digits(p.settlements.length.toString())+' مورد'),
+ ...p.settlements.map((e)=>CardBox(child:ListTile(title:Text('تسویه '+money(e.amount)),subtitle:Text(e.date+' • '+settlementLabel(e.status)),trailing:StateTag(settlementLabel(e.status),settlementColor(e.status)),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SettlementDetailScreen(entry:e)))))),
+ ]));
+}
+class IncomeChart extends StatelessWidget{
+ const IncomeChart({super.key,required this.monthly});final bool monthly;
+ @override Widget build(BuildContext context){
+ final values=monthly?[2.1,1.4,2.7,1.8,3.2,2.4,3.7]:[.4,.8,1.2,.7,1.6,1.1,2.0];
+ return Column(children:[
+ SizedExpandedChart(values:values,labels:monthly?['۱','۲','۳','۴','۵','۶','۷']:['ش','ی','د','س','چ','پ','ج']),
+ Text(monthly?'نمای هفت روز نمونه':'درآمد روزانه هفته',style:const TextStyle(fontSize:11,color:muted))
+ ]);
+ }
+}
+class SizedExpandedChart extends StatelessWidget{
+ const SizedExpandedChart({super.key,required this.values,required this.labels});final List<double> values;final List<String> labels;
+ @override Widget build(BuildContext context)=>SizedBox(height:180,child:Row(crossAxisAlignment:CrossAxisAlignment.end,children:List.generate(values.length,(i)=>Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Column(mainAxisAlignment:MainAxisAlignment.end,children:[Text(values[i].toStringAsFixed(1),style:const TextStyle(fontSize:9,color:muted)),Container(height:values[i]*42,decoration:BoxDecoration(color:bronze,borderRadius:BorderRadius.circular(5))),const SizedBox(height:5),Text(labels[i],style:const TextStyle(fontSize:10))]))))));
+}
+class TransactionDetailScreen extends StatelessWidget{
+ const TransactionDetailScreen({super.key,required this.entry});final WalletTransaction entry;
+ @override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('جزئیات تراکنش')),body:ListView(padding:const EdgeInsets.all(16),children:[CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Heading(entry.title,right:entry.kind),const SizedBox(height:12),detailRow('تاریخ',entry.date),detailRow('درآمد ناخالص',money(entry.gross)),detailRow('پورسانت',money(entry.commission)),detailRow('کسورات',money(entry.deductions)),detailRow('دریافتی خالص',(entry.net>=0?'+':'−')+money(entry.net)),if(entry.note.isNotEmpty)detailRow('توضیحات',entry.note)]))]);
+}
+Widget detailRow(String title,String value)=>Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Row(children:[Expanded(child:Text(title,style:const TextStyle(color:muted))),Text(value,style:const TextStyle(fontWeight:FontWeight.w700))]));
+String settlementLabel(SettlementStatus s)=>switch(s){SettlementStatus.pending=>'در انتظار بررسی',SettlementStatus.approved=>'تأیید شده',SettlementStatus.paid=>'پرداخت شده',SettlementStatus.rejected=>'رد شده'};
+Color settlementColor(SettlementStatus s)=>s==SettlementStatus.paid?green:s==SettlementStatus.rejected?red:bronze;
+class SettlementDetailScreen extends StatelessWidget{
+ const SettlementDetailScreen({super.key,required this.entry});final SettlementRequest entry;
+ @override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('جزئیات تسویه')),body:ListView(padding:const EdgeInsets.all(16),children:[CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Heading('درخواست تسویه'),StateTag(settlementLabel(entry.status),settlementColor(entry.status)),const SizedBox(height:12),detailRow('مبلغ درخواست',money(entry.amount)),detailRow('تاریخ ثبت',entry.date),detailRow('وضعیت',settlementLabel(entry.status)),detailRow('توضیحات',entry.note),if(entry.managerNote.isNotEmpty)detailRow('پیام مدیر',entry.managerNote)]))]);
+}
+Future<void> showSettlementRequest(BuildContext context,WalletProvider p)async{
+ final amountController=TextEditingController();final noteController=TextEditingController();
+ final result=await showDialog<(int,String)>(context:context,builder:(ctx)=>AlertDialog(title:const Text('درخواست تسویه'),content:Column(mainAxisSize:MainAxisSize.min,children:[Text('موجودی قابل درخواست: '+money(p.balance)),TextField(controller:amountController,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'مبلغ تسویه (تومان)')),TextField(controller:noteController,maxLines:2,decoration:const InputDecoration(labelText:'توضیحات'))]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('انصراف')),FilledButton(onPressed:(){final a=int.tryParse(amountController.text.replaceAll(',',''));if(a!=null&&a>0&&a<=p.balance)Navigator.pop(ctx,(a,noteController.text));},child:const Text('ثبت'))]));
+ amountController.dispose();noteController.dispose();if(result==null)return;
+ p.requestSettlement(result.$1,result.$2);if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('درخواست تسویه ثبت شد (Mock)')));
+}
 class ToolsScreen extends StatelessWidget{const ToolsScreen({super.key});@override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(16),children:[Header('آرشکا','ابزارهای پرسنلی'),CardBox(child:const ListTile(leading:CircleAvatar(backgroundColor:Color(0xFFF5EBDD),child:Icon(Icons.person,color:brown)),title:Text('آرشکا',style:TextStyle(fontWeight:FontWeight.bold)),subtitle:Text('متخصص • پرسنل'))),ToolLink(Icons.beach_access,'درخواست مرخصی','ثبت درخواست و سوابق',const LeaveScreen()),ToolLink(Icons.people,'مشتریان من','مشتریان و سوابق مراجعه',const CustomersScreen()),ToolLink(Icons.notifications_none,'اعلان‌ها','پیام‌ها و اطلاعیه‌ها',const NotificationsScreen()),ToolLink(Icons.schedule,'ساعت کاری','برنامه هفتگی',const HoursScreen()),ToolLink(Icons.wallet,'کیف پول و گزارش','درآمد، پرداخت و تسویه',const WalletScreen()),ToolLink(Icons.help_outline,'راهنما و پشتیبانی','راهنمای نسخه آزمایشی',const SupportScreen()),const SizedBox(height:10),const Text('فاز UI • بدون اتصال سرور',textAlign:TextAlign.center,style:TextStyle(color:muted,fontSize:11)) ]);}
 
 class LeaveScreen extends StatefulWidget{const LeaveScreen({super.key});@override State<LeaveScreen> createState()=>_LeaveScreenState();}
