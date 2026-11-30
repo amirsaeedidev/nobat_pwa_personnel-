@@ -73,3 +73,19 @@ class NoticeProvider extends ChangeNotifier {
  void setFilter(NoticeCategory? v){filter=v;notifyListeners();}
  void setUnreadOnly(bool v){unreadOnly=v;notifyListeners();}
 }
+
+class ShiftProvider extends ChangeNotifier {
+ ShiftProvider(this.repo); final PersonnelMockRepository repo;
+ List<WorkShift> get shifts=>repo.shifts;
+ List<ShiftChangeRequest> get requests=>repo.shiftRequests;
+ WorkShift shiftFor(int weekday)=>repo.shifts.firstWhere((s)=>s.weekday==weekday);
+ void updateShift(int weekday,{String? start,String? end,bool? holiday,String? note}) {
+  final s=shiftFor(weekday); if(start!=null)s.start=start; if(end!=null)s.end=end; if(holiday!=null)s.isHoliday=holiday; if(note!=null)s.note=note; notifyListeners();
+ }
+ void requestChange(int weekday,String start,String end,String reason) {
+  final s=shiftFor(weekday);
+  repo.shiftRequests.insert(0,ShiftChangeRequest(id:DateTime.now().microsecondsSinceEpoch.toString(),weekday:weekday,dayName:s.dayName,requestedStart:start,requestedEnd:end,reason:reason));
+  notifyListeners();
+ }
+ void cancelRequest(ShiftChangeRequest request){if(request.status==ShiftRequestStatus.pending){repo.shiftRequests.remove(request);notifyListeners();}}
+}
