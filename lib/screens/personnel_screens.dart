@@ -417,7 +417,7 @@ Widget _requestInfo(String label,String value)=>Padding(
  ]),
 );
 
-class PersonnelProfileScreenclass PersonnelProfileScreen extends StatefulWidget{const PersonnelProfileScreen({super.key});@override State<PersonnelProfileScreen> createState()=>_PersonnelProfileScreenState();}
+class PersonnelProfileScreen extends StatefulWidget{const PersonnelProfileScreen({super.key});@override State<PersonnelProfileScreen> createState()=>_PersonnelProfileScreenState();}
 class _PersonnelProfileScreenState extends State<PersonnelProfileScreen>{final name=TextEditingController(text:'آرشکا');final role=TextEditingController(text:'متخصص ناخن');final phone=TextEditingController(text:'۰۹۱۲۳۴۵۶۷۸۹');final bio=TextEditingController(text:'ارائه خدمات تخصصی زیبایی و مراقبت ناخن');bool active=true;@override void dispose(){name.dispose();role.dispose();phone.dispose();bio.dispose();super.dispose();}@override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('پروفایل پرسنل'),actions:[TextButton(onPressed:()=>setState(()=>active=!active),child:Text(active?'فعال':'غیرفعال'))]),body:ListView(padding:const EdgeInsets.all(16),children:[CardBox(child:Column(children:[const CircleAvatar(radius:48,backgroundColor:Color(0xFFF5EBDD),child:AppIcon(HugeIcons.strokeRoundedUser,color:brown,size:48)),const SizedBox(height:8),Text(name.text,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),Text(role.text,style:const TextStyle(color:muted)),const SizedBox(height:8),StateTag(active?'پروفایل فعال':'پروفایل غیرفعال',active?green:red)])),CardBox(child:Column(children:[TextField(controller:name,decoration:const InputDecoration(labelText:'نام و نام خانوادگی'),onChanged:(_)=>setState((){})),TextField(controller:role,decoration:const InputDecoration(labelText:'عنوان شغلی / تخصص'),onChanged:(_)=>setState((){})),TextField(controller:phone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'شماره تماس')),TextField(controller:bio,maxLines:3,decoration:const InputDecoration(labelText:'معرفی کوتاه')),const SizedBox(height:12),SizedBox(width:double.infinity,child:FilledButton(onPressed:()=>ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('پروفایل ذخیره شد (Mock)'))),child:const Text('ذخیره تغییرات'))]))]));}
 
 class PersonnelSettingsScreen extends StatefulWidget{const PersonnelSettingsScreen({super.key});@override State<PersonnelSettingsScreen> createState()=>_PersonnelSettingsScreenState();}
@@ -653,7 +653,7 @@ class _LeaveScreenState extends State<LeaveScreen> {
  }
 }
 
-class CustomersScreenclass CustomersScreen extends StatelessWidget {
+class CustomersScreen extends StatelessWidget {
  const CustomersScreen({super.key});
  @override
  Widget build(BuildContext context) {
@@ -1033,7 +1033,7 @@ class _UiKitScreenState extends State<UiKitScreen> {
  );
 }
 
-class SupportScreenclass SupportScreen extends StatelessWidget{const SupportScreen({super.key});@override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('راهنما')),body:const Padding(padding:EdgeInsets.all(16),child:CardBox(child:Text('• مرخصی پس از تأیید مدیر نهایی می‌شود.\n• تغییر یا لغو نوبت نیازمند تأیید مدیر است.\n• مبالغ کیف پول و تراکنش‌ها آزمایشی هستند.\n• اعلان‌ها در این نسخه نمونه محلی هستند.',style:TextStyle(height:2)))));}
+class SupportScreen extends StatelessWidget{const SupportScreen({super.key});@override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('راهنما')),body:const Padding(padding:EdgeInsets.all(16),child:CardBox(child:Text('• مرخصی پس از تأیید مدیر نهایی می‌شود.\n• تغییر یا لغو نوبت نیازمند تأیید مدیر است.\n• مبالغ کیف پول و تراکنش‌ها آزمایشی هستند.\n• اعلان‌ها در این نسخه نمونه محلی هستند.',style:TextStyle(height:2)))));}
 class Header extends StatelessWidget{const Header(this.title,this.subtitle,{this.onTap,this.badge=0});final String title,subtitle;final VoidCallback? onTap;final int badge;@override Widget build(BuildContext context)=>Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontSize:21,fontWeight:FontWeight.w900,color:ink)),Text(subtitle,style:const TextStyle(fontSize:12,color:muted))])),if(onTap!=null)IconButton(onPressed:onTap,icon:Stack(children:[AppIcon(HugeIcons.strokeRoundedNotification01,color:brown),if(badge>0)const Positioned(right:0,top:0,child:CircleAvatar(radius:4,backgroundColor:red))]))]);}
 class Heading extends StatelessWidget{const Heading(this.text,{this.right});final String text;final String? right;@override Widget build(BuildContext context)=>Row(children:[Expanded(child:Text(text,style:const TextStyle(fontSize:15,fontWeight:FontWeight.bold,color:ink))),if(right!=null)Text(right!,style:const TextStyle(color:bronze,fontSize:11))]);}
 class CardBox extends StatelessWidget{const CardBox({super.key,required this.child});final Widget child;@override Widget build(BuildContext context)=>Container(margin:const EdgeInsets.only(bottom:10),decoration:BoxDecoration(color:Colors.white.withOpacity(.8),border:Border.all(color:line),borderRadius:BorderRadius.circular(18),boxShadow:[BoxShadow(color:brown.withOpacity(.04),blurRadius:14,offset:const Offset(0,4))]),padding:const EdgeInsets.all(14),child:child);}
