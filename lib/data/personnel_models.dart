@@ -7,3 +7,17 @@ class LeaveRequest { LeaveRequest({required this.id,required this.from,required 
 class WalletEntry { const WalletEntry(this.title,this.date,this.amount); final String title,date; final int amount; }
 class Customer { const Customer(this.name,this.phone,this.visits,this.lastVisit,this.service); final String name,phone,lastVisit,service; final int visits; }
 class Notice { Notice(this.title,this.body,this.date,{this.read=false}); final String title,body,date; bool read; }
+
+class WalletTransaction {
+ WalletTransaction({required this.id,required this.title,required this.date,required this.gross,required this.commission,required this.deductions,required this.net,required this.kind,this.note=''});
+ final String id,title,date,kind,note;
+ final int gross,commission,deductions,net;
+}
+enum SettlementStatus { pending, approved, paid, rejected }
+class SettlementRequest {
+ SettlementRequest({required this.id,required this.amount,required this.date,required this.status,this.note='',this.managerNote=''});
+ final String id,date,note;
+ final int amount;
+ SettlementStatus status;
+ String managerNote;
+}
