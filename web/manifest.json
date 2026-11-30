@@ -1,0 +1,10 @@
+{
+  "name": "DateTime Personnel",
+  "short_name": "پرسنل",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#FFF8F0",
+  "theme_color": "#8B5E3C",
+  "description": "Personnel companion for DateTime booking PWA",
+  "orientation": "portrait-primary"
+}
