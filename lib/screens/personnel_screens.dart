@@ -29,7 +29,7 @@ class AppIcon extends StatelessWidget {
  );
 }
 
-bg=PersonnelTheme.background,ink=PersonnelTheme.textPrimary,muted=PersonnelTheme.textSecondary,brown=PersonnelTheme.primary,bronze=PersonnelTheme.primaryBright,line=PersonnelTheme.border,green=PersonnelTheme.success,red=PersonnelTheme.danger;
+Color get bg=>PersonnelTheme.background; Color get ink=>PersonnelTheme.textPrimary; Color get muted=>PersonnelTheme.textSecondary; Color get brown=>PersonnelTheme.primary; Color get bronze=>PersonnelTheme.primaryBright; Color get line=>PersonnelTheme.border; Color get green=>PersonnelTheme.success; Color get red=>PersonnelTheme.danger;
 String digits(String s)=>s.replaceAll('0','۰').replaceAll('1','۱').replaceAll('2','۲').replaceAll('3','۳').replaceAll('4','۴').replaceAll('5','۵').replaceAll('6','۶').replaceAll('7','۷').replaceAll('8','۸').replaceAll('9','۹');
 String money(int v)=>digits(v.abs().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'),(m)=>','))+' تومان';
 String dateText(DateTime d){final j=JalaliDate.fromGregorian(d);return digits(j.year.toString())+'/'+digits(j.month.toString().padLeft(2,'0'))+'/'+digits(j.day.toString().padLeft(2,'0'));}
@@ -112,7 +112,7 @@ class PersonnelTopBar extends StatelessWidget {
       SizedBox(width: 8),
       _GlassAction(icon: HugeIcons.strokeRoundedNotification01, onTap: onNotifications, dot: true),
       SizedBox(width: 8),
-      _GlassAction(icon: HugeIcons.strokeRoundedPaintBoard, onTap: onTheme),
+      _GlassAction(onTap: onTheme, themeIcon: true),
      ]),
     ),
    ),
@@ -121,10 +121,10 @@ class PersonnelTopBar extends StatelessWidget {
 }
 
 class _GlassAction extends StatelessWidget {
- _GlassAction({required this.icon, required this.onTap, this.dot = false});
- final AppIconData icon;
+ _GlassAction({this.icon, required this.onTap, this.dot = false, this.themeIcon = false});
+ final AppIconData? icon;
  final VoidCallback onTap;
- final bool dot;
+ final bool dot, themeIcon;
  @override
  Widget build(BuildContext context) => InkWell(
   borderRadius: BorderRadius.circular(30),
@@ -133,7 +133,7 @@ class _GlassAction extends StatelessWidget {
    width: 44, height: 44,
    decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .035), border: Border.all(color: PersonnelTheme.borderStrong)),
    child: Stack(alignment: Alignment.center, children: [
-    AppIcon(icon, color: PersonnelTheme.textSecondary, size: 21),
+    themeIcon ? Icon(Icons.palette_outlined,color:PersonnelTheme.textSecondary,size:21) : AppIcon(icon!, color: PersonnelTheme.textSecondary, size: 21),
     if (dot) Positioned(right: 7, top: 7, child: CircleAvatar(radius: 3.5, backgroundColor: PersonnelTheme.primaryBright)),
    ]),
   ),
