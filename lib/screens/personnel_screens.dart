@@ -118,48 +118,26 @@ class _GlassAction extends StatelessWidget {
 }
 
 class PersonnelBottomBar extends StatelessWidget {
- PersonnelBottomBar({super.key, required this.selectedIndex, required this.onSelected, required this.onQuickAction});
- final int selectedIndex;
- final ValueChanged<int> onSelected;
- final VoidCallback onQuickAction;
-
- @override
- Widget build(BuildContext context) => SafeArea(
-  top: false,
-  child: Padding(
-   padding: EdgeInsets.fromLTRB(14, 4, 14, 12),
-   child: ClipRRect(
-    borderRadius: BorderRadius.circular(28),
-    child: BackdropFilter(
-     filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-     child: Container(
-      height: 76,
-      decoration: BoxDecoration(
-       color: PersonnelTheme.surface.withValues(alpha: .88),
-       borderRadius: BorderRadius.circular(28),
-       border: Border.all(color: PersonnelTheme.borderStrong.withValues(alpha: .8)),
-       boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .24), blurRadius: 22, offset: Offset(0, 8))],
-      ),
-      child: Row(children: [
-       Expanded(child: _NavItem(icon: HugeIcons.strokeRoundedGridView, label: 'بیشتر', selected: selectedIndex == 3, onTap: () => onSelected(3))),
-       Expanded(child: _NavItem(icon: HugeIcons.strokeRoundedCalendar01, label: 'تقویم', selected: selectedIndex == 1, onTap: () => onSelected(1))),
-       SizedBox(width: 66, child: Center(child: InkWell(
-        onTap: onQuickAction,
-        borderRadius: BorderRadius.circular(40),
-        child: Container(
-         width: 60, height: 60,
-         decoration: BoxDecoration(shape: BoxShape.circle, gradient: PersonnelTheme.gradient, border: Border.all(color: PersonnelTheme.glow, width: 2), boxShadow: [BoxShadow(color: PersonnelTheme.primary.withValues(alpha: .48), blurRadius: 18, spreadRadius: 1)]),
-         child: AppIcon(HugeIcons.strokeRoundedAdd01, color: Colors.white, size: 34),
-        ),
-       ))),
-       Expanded(child: _NavItem(icon: HugeIcons.strokeRoundedWallet01, label: 'کیف پول', selected: selectedIndex == 2, onTap: () => onSelected(2))),
-       Expanded(child: _NavItem(icon: HugeIcons.strokeRoundedHome01, label: 'پیشخوان', selected: selectedIndex == 0, onTap: () => onSelected(0))),
-      ]),
-     ),
-    ),
+ PersonnelBottomBar({super.key,required this.selectedIndex,required this.onSelected,required this.onQuickAction});
+ final int selectedIndex;final ValueChanged<int> onSelected;final VoidCallback onQuickAction;
+ @override Widget build(BuildContext context)=>SafeArea(top:false,child:Padding(
+  padding:EdgeInsets.fromLTRB(14,4,14,10),
+  child:ClipRRect(borderRadius:BorderRadius.circular(28),child:BackdropFilter(
+   filter:ImageFilter.blur(sigmaX:22,sigmaY:22),
+   child:Container(
+    height:76,
+    decoration:BoxDecoration(color:PersonnelTheme.surface.withValues(alpha:.88),borderRadius:BorderRadius.circular(28),border:Border.all(color:PersonnelTheme.borderStrong.withValues(alpha:.8)),boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.24),blurRadius:22,offset:Offset(0,8))]),
+    child:Row(children:[
+     Expanded(child:_NavItem(icon:HugeIcons.strokeRoundedHome01,label:'خانه',selected:selectedIndex==0,onTap:()=>onSelected(0))),
+     SizedBox(width:76,child:Center(child:InkWell(
+      onTap:onQuickAction,borderRadius:BorderRadius.circular(40),
+      child:Container(width:66,height:66,decoration:BoxDecoration(shape:BoxShape.circle,gradient:PersonnelTheme.gradient,border:Border.all(color:PersonnelTheme.glow,width:2),boxShadow:[BoxShadow(color:PersonnelTheme.primary.withValues(alpha:.5),blurRadius:20,spreadRadius:1)]),child:AppIcon(HugeIcons.strokeRoundedAdd01,color:Colors.white,size:38)),
+     ))),
+     Expanded(child:_NavItem(icon:HugeIcons.strokeRoundedCalendar01,label:'تقویم',selected:selectedIndex==1,onTap:()=>onSelected(1))),
+    ]),
    ),
-  ),
- );
+  )),
+ ));
 }
 
 class _NavItem extends StatelessWidget {
