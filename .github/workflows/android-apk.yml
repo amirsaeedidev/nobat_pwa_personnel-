@@ -42,6 +42,9 @@ jobs:
             flutter create --platforms=android --org com.datetime --project-name datetime_personnel .
           fi
 
+      - name: Verify Flutter toolchain
+        run: flutter --version
+
       - name: Install dependencies
         run: flutter pub get
 
