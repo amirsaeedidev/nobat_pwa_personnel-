@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../data/personnel_models.dart';
 import '../providers/personnel_providers.dart';
 import '../theme/personnel_theme.dart';
+import '../utils/jalali_date.dart';
 
 typedef AppIconData = List<List<dynamic>>;
 
@@ -31,8 +32,8 @@ class AppIcon extends StatelessWidget {
 const bg=PersonnelTheme.background,ink=PersonnelTheme.textPrimary,muted=PersonnelTheme.textSecondary,brown=PersonnelTheme.primary,bronze=PersonnelTheme.primaryBright,line=PersonnelTheme.border,green=PersonnelTheme.success,red=PersonnelTheme.danger;
 String digits(String s)=>s.replaceAll('0','۰').replaceAll('1','۱').replaceAll('2','۲').replaceAll('3','۳').replaceAll('4','۴').replaceAll('5','۵').replaceAll('6','۶').replaceAll('7','۷').replaceAll('8','۸').replaceAll('9','۹');
 String money(int v)=>digits(v.abs().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'),(m)=>','))+' تومان';
-String dateText(DateTime d)=>digits(d.year.toString())+'/'+digits(d.month.toString().padLeft(2,'0'))+'/'+digits(d.day.toString().padLeft(2,'0'));
-String monthName(DateTime d)=>['','فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'][d.month]+' '+digits(d.year.toString());
+String dateText(DateTime d){final j=JalaliDate.fromGregorian(d);return digits(j.year.toString())+'/'+digits(j.month.toString().padLeft(2,'0'))+'/'+digits(j.day.toString().padLeft(2,'0'));}
+String monthName(DateTime d)=>digits(JalaliDate.fromGregorian(d).monthLabel);
 
 class PersonnelShell extends StatefulWidget {
  const PersonnelShell({super.key});
@@ -227,54 +228,9 @@ class _QuickAccessTile extends StatelessWidget {
 
 class DashboardScreen extends StatelessWidget{const DashboardScreen({super.key});@override Widget build(BuildContext context)=>Consumer2<DashboardProvider,NoticeProvider>(builder:(context,p,n,_)=>ListView(padding:const EdgeInsets.all(16),children:[Header('سلام آرشکا 👋','نمای کلی کار و برنامه امروز',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const NotificationsScreen())),badge:n.unread),HeroCard('درآمد امروز',money(p.income),'درآمد ثبت‌شده در نمونه',[('نوبت امروز',digits(p.today.length.toString()),HugeIcons.strokeRoundedCalendar01),('در انتظار',digits(p.requests.toString()),HugeIcons.strokeRoundedTask01)]),const SizedBox(height:12),Heading('درخواست‌های مشتری',right:digits(p.requests.toString())+' مورد'),if(p.requests==0)const Empty('درخواست جدیدی ندارید'),...p.repo.bookings.where((b)=>b.status==BookingStatus.pending).map((b)=>RequestCard(b,()=>p.respond(b.id,true),()=>p.respond(b.id,false))),const SizedBox(height:12),Heading('برنامه امروز'),...p.today.map((b)=>BookingCard(b)),Row(children:[Expanded(child:StatCard('ساعت کاری','۶ ساعت و ۲۰ دقیقه',HugeIcons.strokeRoundedClock01)),const SizedBox(width:8),Expanded(child:StatCard('امتیاز','۴٫۹ از ۵',HugeIcons.strokeRoundedStar))]) ]));}
 
-class CalendarScreen extends StatefulWidget {
- const CalendarScreen({super.key});
- @override State<CalendarScreen> createState()=>_CalendarScreenState();
-}
-class _CalendarScreenState extends State<CalendarScreen>{
- BookingStatus? filter;
- @override Widget build(BuildContext context)=>Consumer<CalendarProvider>(builder:(context,p,_) {
-  final filtered=p.dayBookings.where((b)=>filter==null||b.status==filter).toList();
-  final first=DateTime(p.month.year,p.month.month,1);
-  final offset=(first.weekday+1)%7;
-  final days=['ش','ی','د','س','چ','پ','ج'];
-  final slots=List.generate(19, (i)=>TimeOfDay(hour:9+i~/2,minute:i.isEven?0:30)).where((t)=>t.hour<18||(t.hour==18&&t.minute==0)).toList();
-  final bookedTimes=p.dayBookings.map((b)=>timeKeyFromString(b.time)).toSet();
-  return ListView(padding:const EdgeInsets.all(16),children:[
-   Header('تقویم کاری','انتخاب روز، وضعیت و جزئیات نوبت'),
-   CardBox(child:Column(children:[
-    Row(children:[IconButton(onPressed:()=>p.moveMonth(-1),icon:const AppIcon(HugeIcons.strokeRoundedChevronRight)),Expanded(child:Center(child:Text(monthName(p.month),style:const TextStyle(fontWeight:FontWeight.bold)))),IconButton(onPressed:()=>p.moveMonth(1),icon:const AppIcon(HugeIcons.strokeRoundedChevronLeft))]),
-    Row(children:days.map((w)=>Expanded(child:Center(child:Text(w,style:const TextStyle(color:muted,fontSize:12))))).toList()),
-    const SizedBox(height:8),
-    GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:7),itemCount:42,itemBuilder:(context,i){
-     final day=first.subtract(Duration(days:offset)).add(Duration(days:i));
-     final selected=day.year==p.selected.year&&day.month==p.selected.month&&day.day==p.selected.day;
-     final has=p.onDate(day).isNotEmpty;
-     final sameMonth=day.month==p.month.month;
-     return InkWell(onTap:()=>p.choose(day),child:Container(margin:const EdgeInsets.all(3),decoration:BoxDecoration(color:selected?brown:null,borderRadius:BorderRadius.circular(10)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(digits(day.day.toString()),style:TextStyle(color:selected?Colors.white:sameMonth?ink:muted.withValues(alpha:.4))),if(has)Container(width:4,height:4,margin:const EdgeInsets.only(top:3),decoration:BoxDecoration(color:selected?Colors.white:bronze,shape:BoxShape.circle))])));
-    })
-   ])),
-   const SizedBox(height:10),
-   CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    Heading('ظرفیت روز '+dateText(p.selected),right:digits(p.dayBookings.length.toString())+' نوبت ثبت‌شده'),
-    const SizedBox(height:8),
-    Row(children:[Expanded(child:StatCard('ساعت‌های آزاد',digits(slots.where((t)=>!bookedTimes.contains(t.format(context))).length.toString()),HugeIcons.strokeRoundedCalendarCheck)),const SizedBox(width:8),Expanded(child:StatCard('ساعت‌های رزرو',digits(p.dayBookings.length.toString()),HugeIcons.strokeRoundedCalendarRemove01))]),
-    const SizedBox(height:8),
-    Wrap(spacing:6,runSpacing:6,children:slots.map((t){final key=timeKey(t);final busy=bookedTimes.contains(key);return Container(width:65,padding:const EdgeInsets.symmetric(vertical:8),decoration:BoxDecoration(color:busy?red.withValues(alpha:.1):green.withValues(alpha:.1),borderRadius:BorderRadius.circular(8)),child:Column(children:[Text(digits(key),style:TextStyle(color:busy?red:green,fontWeight:FontWeight.bold)),Text(busy?'رزرو':'آزاد',style:TextStyle(color:busy?red:green,fontSize:10))]));}).toList())
-   ])),
-   const SizedBox(height:10),
-   Heading('نوبت‌های روز',right:digits(filtered.length.toString())+' مورد'),
-   Wrap(spacing:6,children:[
-    ChoiceChip(label:const Text('همه'),selected:filter==null,onSelected:(_)=>setState(()=>filter=null)),
-    ...BookingStatus.values.map((st)=>ChoiceChip(label:Text(statusLabel(st)),selected:filter==st,onSelected:(_)=>setState(()=>filter=st)))
-   ]),
-   if(filtered.isEmpty)const Empty('برای این تاریخ و فیلتر نوبتی پیدا نشد'),
-   ...filtered.map((b)=>BookingCard(b,action:()=>showBookingMenu(context,p,b),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BookingDetailScreen(booking:b,provider:p))))),
-   const SizedBox(height:8),
-   const Text('وضعیت درخواست تغییر یا لغو در کارت نوبت نمایش داده می‌شود و پس از تأیید مدیر به‌روزرسانی خواهد شد.',style:TextStyle(color:muted,fontSize:11))
-  ]);
- });
-}
+class CalendarScreen extends StatefulWidget { const CalendarScreen({super.key}); @override State<CalendarScreen> createState()=>_CalendarScreenState(); }
+class _CalendarScreenState extends State<CalendarScreen> { BookingStatus? filter; @override Widget build(BuildContext context)=>Consumer<CalendarProvider>(builder:(context,p,_) { final jm=JalaliDate.fromGregorian(p.month); final first=JalaliDate(jm.year,jm.month,1).toGregorian(); final offset=(first.weekday+1)%7; final today=JalaliDate.fromGregorian(DateTime.now()); final selected=JalaliDate.fromGregorian(p.selected); final start=first.subtract(Duration(days:offset)); final days=List.generate(42,(i)=>start.add(Duration(days:i))); final filtered=p.dayBookings.where((b)=>filter==null||b.status==filter).toList(); final slots=List.generate(19,(i)=>TimeOfDay(hour:9+i~/2,minute:i.isEven?0:30)).where((t)=>t.hour<18||(t.hour==18&&t.minute==0)).toList(); final booked=p.dayBookings.map((b)=>timeKeyFromString(b.time)).toSet(); final free=slots.where((t)=>!booked.contains(timeKey(t))).length; return ListView(padding:const EdgeInsets.all(16),children:[ Header('تقویم کاری','برنامه شخصی و نوبت‌های من'), CardBox(child:Column(children:[ Row(children:[IconButton(onPressed:()=>p.moveMonth(-1),icon:const AppIcon(HugeIcons.strokeRoundedChevronRight)),Expanded(child:Column(children:[Text(jm.monthLabel,style:const TextStyle(fontSize:19,fontWeight:FontWeight.w900)),const Text('تقویم شمسی',style:TextStyle(color:muted,fontSize:11))])),IconButton(onPressed:()=>p.moveMonth(1),icon:const AppIcon(HugeIcons.strokeRoundedChevronLeft))]), const SizedBox(height:12), Row(children:JalaliDate.weekDays.map((w)=>Expanded(child:Center(child:Text(w.substring(0,1),style:const TextStyle(color:muted,fontSize:11))))).toList()), const SizedBox(height:8), GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:7,mainAxisSpacing:5,crossAxisSpacing:4),itemCount:42,itemBuilder:(context,i){final d=days[i];final j=JalaliDate.fromGregorian(d);final inMonth=j.year==jm.year&&j.month==jm.month;final chosen=d.year==p.selected.year&&d.month==p.selected.month&&d.day==p.selected.day;final isToday=j.year==today.year&&j.month==today.month&&j.day==today.day;final has=p.onDate(d).isNotEmpty;return AnimatedContainer(duration:const Duration(milliseconds:220),decoration:BoxDecoration(gradient:chosen?PersonnelTheme.gradient:null,color:chosen?null:(isToday?PersonnelTheme.primary.withValues(alpha:.15):Colors.white.withValues(alpha:.02)),borderRadius:BorderRadius.circular(12),border:Border.all(color:chosen?PersonnelTheme.glow:isToday?PersonnelTheme.primaryBright:PersonnelTheme.border)),child:InkWell(borderRadius:BorderRadius.circular(12),onTap:()=>p.choose(d),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(digits(j.day.toString()),style:TextStyle(color:chosen?Colors.white:inMonth?ink:muted.withValues(alpha:.35),fontWeight:chosen||isToday?FontWeight.w900:FontWeight.normal)),const SizedBox(height:3),Container(width:has?12:4,height:3,decoration:BoxDecoration(color:has?(chosen?Colors.white:PersonnelTheme.primaryBright):Colors.transparent,borderRadius:BorderRadius.circular(4)))])));}), Row(children:[const Text('• امروز',style:TextStyle(color:PersonnelTheme.glow,fontSize:11)),const Spacer(),TextButton(onPressed:()=>p.choose(DateTime.now()),child:const Text('رفتن به امروز'))])])), const SizedBox(height:8), CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('برنامه روز '+selected.label,style:const TextStyle(fontSize:17,fontWeight:FontWeight.w900)),const SizedBox(height:10),Row(children:[Expanded(child:_AnimatedCalendarStat(title:'ساعت آزاد',value:free,color:PersonnelTheme.success)),const SizedBox(width:8),Expanded(child:_AnimatedCalendarStat(title:'نوبت رزروشده',value:p.dayBookings.length,color:PersonnelTheme.warning))]),const SizedBox(height:12),Wrap(spacing:6,runSpacing:6,children:slots.map((t){final busy=booked.contains(timeKey(t));final c=busy?PersonnelTheme.danger:PersonnelTheme.success;return Container(width:62,padding:const EdgeInsets.symmetric(vertical:8),decoration:BoxDecoration(color:c.withValues(alpha:.1),borderRadius:BorderRadius.circular(10)),child:Column(children:[Text(digits(timeKey(t)),style:TextStyle(color:c,fontWeight:FontWeight.bold,fontSize:11)),Text(busy?'رزرو':'آزاد',style:TextStyle(color:c,fontSize:9))]));}).toList())])), Heading('نوبت‌های روز',right:digits(filtered.length.toString())+' مورد'),Wrap(spacing:6,children:[ChoiceChip(label:const Text('همه'),selected:filter==null,onSelected:(_)=>setState(()=>filter=null)),...BookingStatus.values.map((st)=>ChoiceChip(label:Text(statusLabel(st)),selected:filter==st,onSelected:(_)=>setState(()=>filter=st)))]),if(filtered.isEmpty)const Empty('برای این تاریخ نوبتی ثبت نشده است'),...filtered.map((b)=>BookingCard(b,action:()=>showBookingMenu(context,p,b),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BookingDetailScreen(booking:b,provider:p))))) ]); }); }
+class _AnimatedCalendarStat extends StatelessWidget { const _AnimatedCalendarStat({required this.title,required this.value,required this.color}); final String title;final int value;final Color color; @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:color.withValues(alpha:.1),borderRadius:BorderRadius.circular(14),border:Border.all(color:color.withValues(alpha:.25))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[TweenAnimationBuilder<double>(tween:Tween(begin:0,end:value.toDouble()),duration:const Duration(milliseconds:650),curve:Curves.easeOutCubic,builder:(context,v,_)=>Text(digits(v.round().toString()),style:TextStyle(color:color,fontSize:20,fontWeight:FontWeight.w900))),Text(title,style:const TextStyle(color:muted,fontSize:10))])); }
 String statusLabel(BookingStatus s)=>switch(s){BookingStatus.pending=>'در انتظار',BookingStatus.confirmed=>'تأییدشده',BookingStatus.completed=>'انجام‌شده',BookingStatus.cancelled=>'لغوشده'};
 String toEnglishDigits(String value)=>value.replaceAll('۰','0').replaceAll('۱','1').replaceAll('۲','2').replaceAll('۳','3').replaceAll('۴','4').replaceAll('۵','5').replaceAll('۶','6').replaceAll('۷','7').replaceAll('۸','8').replaceAll('۹','9');
 String timeKey(TimeOfDay t)=>t.hour.toString().padLeft(2,'0')+':'+t.minute.toString().padLeft(2,'0');
@@ -1511,7 +1467,7 @@ class _UiKitScreenState extends State<UiKitScreen> {
 class SupportScreen extends StatelessWidget{const SupportScreen({super.key});@override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,appBar:AppBar(title:const Text('راهنما')),body:const Padding(padding:EdgeInsets.all(16),child:CardBox(child:Text('• مرخصی پس از تأیید مدیر نهایی می‌شود.\n• تغییر یا لغو نوبت نیازمند تأیید مدیر است.\n• مبالغ کیف پول و تراکنش‌ها آزمایشی هستند.\n• اعلان‌ها در این نسخه نمونه محلی هستند.',style:TextStyle(height:2)))));}
 class Header extends StatelessWidget{const Header(this.title,this.subtitle,{this.onTap,this.badge=0});final String title,subtitle;final VoidCallback? onTap;final int badge;@override Widget build(BuildContext context)=>Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontSize:21,fontWeight:FontWeight.w900,color:ink)),Text(subtitle,style:const TextStyle(fontSize:12,color:muted))])),if(onTap!=null)IconButton(onPressed:onTap,icon:Stack(children:[AppIcon(HugeIcons.strokeRoundedNotification01,color:brown),if(badge>0)const Positioned(right:0,top:0,child:CircleAvatar(radius:4,backgroundColor:red))]))]);}
 class Heading extends StatelessWidget{const Heading(this.text,{this.right});final String text;final String? right;@override Widget build(BuildContext context)=>Row(children:[Expanded(child:Text(text,style:const TextStyle(fontSize:15,fontWeight:FontWeight.bold,color:ink))),if(right!=null)Text(right!,style:const TextStyle(color:bronze,fontSize:11))]);}
-class CardBox extends StatelessWidget{const CardBox({super.key,required this.child});final Widget child;@override Widget build(BuildContext context)=>Container(margin:const EdgeInsets.only(bottom:10),decoration:BoxDecoration(color:PersonnelTheme.surface.withValues(alpha:.94),border:Border.all(color:line),borderRadius:BorderRadius.circular(18),boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.18),blurRadius:14,offset:const Offset(0,4))]),padding:const EdgeInsets.all(14),child:child);}
+class CardBox extends StatelessWidget { const CardBox({super.key,required this.child}); final Widget child; @override Widget build(BuildContext context)=>Container(margin:const EdgeInsets.only(bottom:10),decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.2),blurRadius:18,offset:const Offset(0,6))]),child:ClipRRect(borderRadius:BorderRadius.circular(20),child:BackdropFilter(filter:ImageFilter.blur(sigmaX:13,sigmaY:13),child:Container(decoration:BoxDecoration(color:PersonnelTheme.surface.withValues(alpha:.78),borderRadius:BorderRadius.circular(20),border:Border.all(color:PersonnelTheme.borderStrong.withValues(alpha:.48))),padding:const EdgeInsets.all(14),child:child)))); }
 class HeroCard extends StatelessWidget {
  const HeroCard(this.title,this.amount,this.subtitle,this.metrics);
  final String title,amount,subtitle;
