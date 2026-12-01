@@ -13,6 +13,8 @@ jobs:
         with:
           flutter-version: '3.41.5'
           channel: stable
+      - name: Verify Flutter toolchain
+        run: flutter --version
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter build web --release
