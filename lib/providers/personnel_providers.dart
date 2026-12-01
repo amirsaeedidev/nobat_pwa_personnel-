@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../data/personnel_models.dart';
 import '../utils/jalali_date.dart';
 import '../theme/personnel_theme.dart';
@@ -97,11 +98,20 @@ class ShiftProvider extends ChangeNotifier {
 
 /// Cycles through the four palettes shared with the main DateTime app.
 class PaletteProvider extends ChangeNotifier {
+ PaletteProvider(){_restore();}
  int index=3;
  String get label=>PersonnelPalette.all[index].label;
+ Future<void> _restore() async {
+  final prefs=await SharedPreferences.getInstance();
+  index=prefs.getInt('personnel_palette_index')??3;
+  index=index%PersonnelPalette.all.length;
+  PersonnelTheme.activate(index);
+  notifyListeners();
+ }
  void next(){
   index=(index+1)%PersonnelPalette.all.length;
   PersonnelTheme.activate(index);
+  SharedPreferences.getInstance().then((prefs)=>prefs.setInt('personnel_palette_index',index));
   notifyListeners();
  }
 }
