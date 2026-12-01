@@ -36,7 +36,7 @@ String dateText(DateTime d){final j=JalaliDate.fromGregorian(d);return digits(j.
 String monthName(DateTime d)=>digits(JalaliDate.fromGregorian(d).monthLabel);
 
 class PersonnelShell extends StatefulWidget {
- PersonnelShell({super.key});
+ const PersonnelShell({super.key});
  @override State<PersonnelShell> createState() => _PersonnelShellState();
 }
 class _PersonnelShellState extends State<PersonnelShell> {
@@ -456,7 +456,7 @@ class _CustomerRequestsScreenState extends State<CustomerRequestsScreen> {
     body:Column(children:[
      Padding(
       padding:EdgeInsets.symmetric(horizontal:12,vertical:8),
-      child:SegmentedButton<int>(
+      child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:SegmentedButton<int>(
        segments:[
         ButtonSegment(value:0,label:Text('همه')),
         ButtonSegment(value:1,label:Text('در انتظار')),
@@ -466,7 +466,7 @@ class _CustomerRequestsScreenState extends State<CustomerRequestsScreen> {
        ],
        selected:{filter},
        onSelectionChanged:(values)=>setState(()=>filter=values.first),
-      ),
+      )),
      ),
      Expanded(
       child:items.isEmpty
