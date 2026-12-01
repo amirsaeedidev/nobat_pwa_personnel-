@@ -40,83 +40,60 @@ class PersonnelShell extends StatefulWidget {
  @override State<PersonnelShell> createState() => _PersonnelShellState();
 }
 class _PersonnelShellState extends State<PersonnelShell> {
- int tab = 0;
- final views = [DashboardScreen(), CalendarScreen(), WalletScreen(), ToolsScreen()];
- void select(int value) => setState(() => tab = value);
-
- @override
- Widget build(BuildContext context) => Scaffold(
-  backgroundColor: bg,
-  body: SafeArea(
-   bottom: false,
-   child: Column(children: [
-    PersonnelTopBar(
-     onSearch: _showQuickAccess,
-     onNotifications: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NotificationsScreen())),
-     onTheme: () { context.read<PaletteProvider>().next(); final name=context.read<PaletteProvider>().label; ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تم $name فعال شد'),duration:Duration(milliseconds:900))); },
-    ),
-    Expanded(child: views[tab]),
-   ]),
-  ),
-  bottomNavigationBar: PersonnelBottomBar(
-   selectedIndex: tab,
-   onSelected: select,
-   onQuickAction: _showQuickAccess,
-  ),
- );
-
- void _showQuickAccess() {
-  showModalBottomSheet<void>(
-   context: context,
-   backgroundColor: PersonnelTheme.surface,
-   isScrollControlled: false,
-   builder: (sheetContext) => SafeArea(
-    child: Padding(
-     padding: EdgeInsets.fromLTRB(18, 8, 18, 22),
-     child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Text('دسترسی سریع', style: TextStyle(color: ink, fontSize: 17, fontWeight: FontWeight.w800)),
-      SizedBox(height: 12),
-      _QuickAccessTile('تقویم کاری', HugeIcons.strokeRoundedCalendar01, () { Navigator.pop(sheetContext); select(1); }),
-      _QuickAccessTile('کیف پول من', HugeIcons.strokeRoundedWallet01, () { Navigator.pop(sheetContext); select(2); }),
-      _QuickAccessTile('بخش بیشتر', HugeIcons.strokeRoundedGridView, () { Navigator.pop(sheetContext); select(3); }),
-     ]),
-    ),
+ int tab=0;
+ late final List<Widget> views=[
+  DashboardScreen(onCalendar:()=>select(1),onWallet:()=>openWallet()),
+  CalendarScreen(),
+  WalletScreen(),
+  ToolsScreen(),
+ ];
+ void select(int value)=>setState(()=>tab=value);
+ void openWallet(){Navigator.of(context).push(MaterialPageRoute(builder:(_)=>WalletScreen()));}
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:bg,
+  body:SafeArea(bottom:false,child:Column(children:[
+   PersonnelTopBar(
+    onNotifications:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>NotificationsScreen())),
+    onTheme:()=>context.read<PaletteProvider>().next(),
    ),
+   Expanded(child:IndexedStack(index:tab,children:views)),
+  ])),
+  bottomNavigationBar:PersonnelBottomBar(selectedIndex:tab,onSelected:select,onQuickAction:_showQuickAccess),
+ );
+ void _showQuickAccess(){
+  showModalBottomSheet<void>(
+   context:context,backgroundColor:PersonnelTheme.surface,
+   builder:(sheetContext)=>SafeArea(child:Padding(
+    padding:EdgeInsets.fromLTRB(18,8,18,22),
+    child:Column(mainAxisSize:MainAxisSize.min,children:[
+     Text('دسترسی سریع',style:TextStyle(color:ink,fontSize:17,fontWeight:FontWeight.w800)),
+     SizedBox(height:12),
+     _QuickAccessTile('تقویم کاری',HugeIcons.strokeRoundedCalendar01,(){Navigator.pop(sheetContext);select(1);}),
+     _QuickAccessTile('کیف پول من',HugeIcons.strokeRoundedWallet01,(){Navigator.pop(sheetContext);openWallet();}),
+     _QuickAccessTile('درخواست مرخصی',HugeIcons.strokeRoundedBeach,(){Navigator.pop(sheetContext);Navigator.push(context,MaterialPageRoute(builder:(_)=>LeaveScreen()));}),
+    ]),
+   )),
   );
  }
 }
 
 class PersonnelTopBar extends StatelessWidget {
- PersonnelTopBar({super.key, required this.onSearch, required this.onNotifications, required this.onTheme});
- final VoidCallback onSearch, onNotifications, onTheme;
-
- @override
- Widget build(BuildContext context) => Padding(
-  padding: EdgeInsets.fromLTRB(14, 8, 14, 12),
-  child: ClipRRect(
-   borderRadius: BorderRadius.circular(25),
-   child: BackdropFilter(
-    filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-    child: Container(
-     height: 68,
-     padding: EdgeInsets.symmetric(horizontal: 14),
-     decoration: BoxDecoration(
-      color: PersonnelTheme.surface.withValues(alpha: .78),
-      borderRadius: BorderRadius.circular(25),
-      border: Border.all(color: PersonnelTheme.borderStrong.withValues(alpha: .72)),
-      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .16), blurRadius: 18, offset: Offset(0, 7))],
-     ),
-     child: Row(children: [
-      Expanded(child: Text('DATATIME', style: TextStyle(color: PersonnelTheme.textPrimary, fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 1.5, shadows: [Shadow(color: PersonnelTheme.primaryBright, blurRadius: 12)]))),
-      _GlassAction(icon: HugeIcons.strokeRoundedSearch01, onTap: onSearch),
-      SizedBox(width: 8),
-      _GlassAction(icon: HugeIcons.strokeRoundedNotification01, onTap: onNotifications, dot: true),
-      SizedBox(width: 8),
-      _GlassAction(onTap: onTheme, themeIcon: true),
-     ]),
-    ),
-   ),
-  ),
+ PersonnelTopBar({super.key,required this.onNotifications,required this.onTheme});
+ final VoidCallback onNotifications,onTheme;
+ @override Widget build(BuildContext context)=>Padding(
+  padding:EdgeInsets.fromLTRB(18,14,18,16),
+  child:Row(children:[
+   Container(width:48,height:48,decoration:BoxDecoration(shape:BoxShape.circle,gradient:PersonnelTheme.gradient,border:Border.all(color:PersonnelTheme.borderStrong,width:1.2),boxShadow:[BoxShadow(color:PersonnelTheme.glow.withValues(alpha:.28),blurRadius:16)]),child:Icon(Icons.person,color:Colors.white,size:27)),
+   SizedBox(width:12),
+   Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Text('سلام، آرشکا عزیز',style:TextStyle(color:PersonnelTheme.textPrimary,fontSize:19,fontWeight:FontWeight.w900)),
+    SizedBox(height:2),
+    Text('به دیتاتایم خوش آمدید',style:TextStyle(color:PersonnelTheme.primaryBright,fontSize:12,fontWeight:FontWeight.w600)),
+   ])),
+   _GlassAction(icon:HugeIcons.strokeRoundedNotification01,onTap:onNotifications,dot:true),
+   SizedBox(width:9),
+   _GlassAction(onTap:onTheme,themeIcon:true),
+  ]),
  );
 }
 
@@ -226,7 +203,107 @@ class _QuickAccessTile extends StatelessWidget {
  );
 }
 
-class DashboardScreen extends StatelessWidget{DashboardScreen({super.key});@override Widget build(BuildContext context)=>Consumer2<DashboardProvider,NoticeProvider>(builder:(context,p,n,_)=>ListView(padding:EdgeInsets.all(16),children:[Header('سلام آرشکا 👋','نمای کلی کار و برنامه امروز',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>NotificationsScreen())),badge:n.unread),HeroCard('درآمد امروز',money(p.income),'درآمد ثبت‌شده در نمونه',[('نوبت امروز',digits(p.today.length.toString()),HugeIcons.strokeRoundedCalendar01),('در انتظار',digits(p.requests.toString()),HugeIcons.strokeRoundedTask01)]),SizedBox(height:12),Heading('درخواست‌های مشتری',right:digits(p.requests.toString())+' مورد'),if(p.requests==0)Empty('درخواست جدیدی ندارید'),...p.repo.bookings.where((b)=>b.status==BookingStatus.pending).map((b)=>RequestCard(b,()=>p.respond(b.id,true),()=>p.respond(b.id,false))),SizedBox(height:12),Heading('برنامه امروز'),...p.today.map((b)=>BookingCard(b)),Row(children:[Expanded(child:StatCard('ساعت کاری','۶ ساعت و ۲۰ دقیقه',HugeIcons.strokeRoundedClock01)),SizedBox(width:8),Expanded(child:StatCard('امتیاز','۴٫۹ از ۵',HugeIcons.strokeRoundedStar))]) ]));}
+class DashboardScreen extends StatelessWidget {
+ DashboardScreen({super.key,this.onCalendar,this.onWallet});
+ final VoidCallback? onCalendar,onWallet;
+ @override Widget build(BuildContext context)=>Consumer2<DashboardProvider,NoticeProvider>(builder:(context,p,n,_) {
+  final today=p.today;
+  final receipts=p.repo.transactions.where((t)=>t.kind=='income').length;
+  return ListView(padding:EdgeInsets.fromLTRB(16,4,16,24),children:[
+   _DailySummaryCard(income:money(p.income),appointments:digits(today.length.toString()),receipts:digits(receipts.toString()),onAppointments:onCalendar??(){},onReceipts:onWallet??(){}),
+   SizedBox(height:20),
+   _SectionTitle('رزروهای امروز',onTap:onCalendar),
+   SizedBox(height:10),
+   InkWell(borderRadius:BorderRadius.circular(22),onTap:onCalendar,child:CardBox(child:Row(children:[
+    Container(width:76,height:76,decoration:BoxDecoration(shape:BoxShape.circle,gradient:PersonnelTheme.gradient,border:Border.all(color:PersonnelTheme.glow,width:1.5),boxShadow:[BoxShadow(color:PersonnelTheme.glow.withValues(alpha:.24),blurRadius:15)]),child:Icon(Icons.person,color:Colors.white,size:42)),
+    SizedBox(width:14),
+    Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Text('نوبت‌های امروز',style:TextStyle(color:ink,fontSize:17,fontWeight:FontWeight.w900)),
+     SizedBox(height:4),
+     Text('مشاهده جزئیات رزروها',style:TextStyle(color:PersonnelTheme.primaryBright,fontSize:13)),
+    ])),
+    Icon(Icons.chevron_left,color:PersonnelTheme.primaryBright,size:30),
+   ]))),
+   SizedBox(height:22),
+   _SectionTitle('برنامه امروز',trailing:digits(today.length.toString())+' نوبت'),
+   SizedBox(height:10),
+   if(today.isEmpty)Empty('برای امروز نوبتی ثبت نشده است'),
+   ...today.map((booking)=>_TodayAppointmentTile(booking:booking)),
+   SizedBox(height:8),
+   Row(children:[
+    Expanded(child:InkWell(onTap:onWallet,child:StatCard('کیف پول و درآمد','مشاهده جزئیات',HugeIcons.strokeRoundedWallet01))),
+    SizedBox(width:9),
+    Expanded(child:InkWell(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>NotificationsScreen())),child:StatCard('اعلان‌ها',digits(n.unread.toString())+' خوانده‌نشده',HugeIcons.strokeRoundedNotification01))),
+   ]),
+  ]);
+ });
+}
+
+class _DailySummaryCard extends StatelessWidget {
+ const _DailySummaryCard({required this.income,required this.appointments,required this.receipts,required this.onAppointments,required this.onReceipts});
+ final String income,appointments,receipts;final VoidCallback onAppointments,onReceipts;
+ @override Widget build(BuildContext context)=>CardBox(child:Column(children:[
+  Row(children:[Expanded(child:Text('آمار امروز',style:TextStyle(color:PersonnelTheme.textPrimary,fontSize:20,fontWeight:FontWeight.w900))),Icon(Icons.bar_chart_rounded,color:PersonnelTheme.primaryBright,size:30)]),
+  SizedBox(height:12),
+  TweenAnimationBuilder<double>(tween:Tween(begin:0,end:1),duration:Duration(milliseconds:850),curve:Curves.easeOutCubic,builder:(context,v,_)=>Text(income,textAlign:TextAlign.center,style:TextStyle(color:PersonnelTheme.textPrimary,fontSize:32,fontWeight:FontWeight.w900,letterSpacing:1))),
+  SizedBox(height:16),
+  Row(children:[
+   Expanded(child:_SummaryMetric(icon:HugeIcons.strokeRoundedReceipt,label:'رسید دریافت',value:receipts,onTap:onReceipts)),
+   SizedBox(width:10),
+   Expanded(child:_SummaryMetric(icon:HugeIcons.strokeRoundedCalendar01,label:'نوبت امروز',value:appointments,onTap:onAppointments)),
+  ]),
+ ]));
+}
+
+class _SummaryMetric extends StatelessWidget {
+ const _SummaryMetric({required this.icon,required this.label,required this.value,required this.onTap});
+ final AppIconData icon;final String label,value;final VoidCallback onTap;
+ @override Widget build(BuildContext context)=>InkWell(onTap:onTap,borderRadius:BorderRadius.circular(18),child:Container(
+  padding:EdgeInsets.symmetric(horizontal:10,vertical:12),
+  decoration:BoxDecoration(color:PersonnelTheme.surfaceAlt.withValues(alpha:.8),borderRadius:BorderRadius.circular(18),border:Border.all(color:PersonnelTheme.border)),
+  child:Row(children:[
+   Container(width:42,height:42,decoration:BoxDecoration(gradient:PersonnelTheme.gradient,borderRadius:BorderRadius.circular(13),boxShadow:[BoxShadow(color:PersonnelTheme.glow.withValues(alpha:.25),blurRadius:10)]),child:AppIcon(icon,color:Colors.white,size:23)),
+   SizedBox(width:9),
+   Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    TweenAnimationBuilder<double>(tween:Tween(begin:0,end:double.tryParse(value.replaceAll('٬','').replaceAll(',',''))??0),duration:Duration(milliseconds:700),builder:(context,v,_)=>Text(digits(v.round().toString()),style:TextStyle(color:PersonnelTheme.textPrimary,fontSize:21,fontWeight:FontWeight.w900))),
+    Text(label,style:TextStyle(color:PersonnelTheme.textSecondary,fontSize:11),maxLines:1,overflow:TextOverflow.ellipsis),
+   ])),
+  ]),
+ ));
+}
+
+class _SectionTitle extends StatelessWidget {
+ const _SectionTitle(this.title,{this.trailing,this.onTap});
+ final String title;final String? trailing;final VoidCallback? onTap;
+ @override Widget build(BuildContext context)=>Row(children:[
+  Container(width:4,height:26,decoration:BoxDecoration(color:PersonnelTheme.primaryBright,borderRadius:BorderRadius.circular(4),boxShadow:[BoxShadow(color:PersonnelTheme.glow.withValues(alpha:.45),blurRadius:8)])),
+  SizedBox(width:9),
+  Expanded(child:Text(title,style:TextStyle(color:PersonnelTheme.textPrimary,fontSize:19,fontWeight:FontWeight.w900))),
+  if(trailing!=null)Text(trailing!,style:TextStyle(color:PersonnelTheme.primaryBright,fontSize:12)),
+  if(onTap!=null)IconButton(onPressed:onTap,icon:Icon(Icons.chevron_left,color:PersonnelTheme.primaryBright)),
+ ]);
+}
+
+class _TodayAppointmentTile extends StatelessWidget {
+ const _TodayAppointmentTile({required this.booking});
+ final Booking booking;
+ @override Widget build(BuildContext context)=>CardBox(child:Row(children:[
+  Container(width:58,height:58,decoration:BoxDecoration(shape:BoxShape.circle,gradient:PersonnelTheme.gradient,border:Border.all(color:PersonnelTheme.glow,width:1.5)),child:Icon(Icons.person,color:Colors.white,size:31)),
+  SizedBox(width:11),
+  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   Text(booking.customer,style:TextStyle(color:PersonnelTheme.textPrimary,fontSize:15,fontWeight:FontWeight.w900)),
+   SizedBox(height:4),
+   Row(children:[Icon(Icons.content_cut,color:PersonnelTheme.primaryBright,size:16),SizedBox(width:5),Expanded(child:Text(booking.service,style:TextStyle(color:PersonnelTheme.textSecondary,fontSize:12),maxLines:1,overflow:TextOverflow.ellipsis))]),
+  ])),
+  Container(width:1,height:48,color:PersonnelTheme.border),
+  SizedBox(width:10),
+  Column(children:[
+   Text(booking.time,style:TextStyle(color:PersonnelTheme.textPrimary,fontSize:17,fontWeight:FontWeight.w900)),
+   SizedBox(height:5),
+   OutlinedButton(onPressed:()=>showBookingMenu(context,context.read<CalendarProvider>(),booking),style:OutlinedButton.styleFrom(foregroundColor:PersonnelTheme.primaryBright,side:BorderSide(color:PersonnelTheme.primaryBright,width:1.2),padding:EdgeInsets.symmetric(horizontal:14,vertical:4),minimumSize:Size(0,32),shape:StadiumBorder()),child:Text('لغو',style:TextStyle(fontSize:12,fontWeight:FontWeight.w800))),
+  ]),
+ ]));
+}
 
 class CalendarScreen extends StatefulWidget { CalendarScreen({super.key}); @override State<CalendarScreen> createState()=>_CalendarScreenState(); }
 class _CalendarScreenState extends State<CalendarScreen> { BookingStatus? filter; @override Widget build(BuildContext context)=>Consumer<CalendarProvider>(builder:(context,p,_) { final jm=JalaliDate.fromGregorian(p.month); final first=JalaliDate(jm.year,jm.month,1).toGregorian(); final offset=(first.weekday+1)%7; final today=JalaliDate.fromGregorian(DateTime.now()); final selected=JalaliDate.fromGregorian(p.selected); final start=first.subtract(Duration(days:offset)); final days=List.generate(42,(i)=>start.add(Duration(days:i))); final filtered=p.dayBookings.where((b)=>filter==null||b.status==filter).toList(); final slots=List.generate(19,(i)=>TimeOfDay(hour:9+i~/2,minute:i.isEven?0:30)).where((t)=>t.hour<18||(t.hour==18&&t.minute==0)).toList(); final booked=p.dayBookings.map((b)=>timeKeyFromString(b.time)).toSet(); final free=slots.where((t)=>!booked.contains(timeKey(t))).length; return ListView(padding:EdgeInsets.all(16),children:[ Header('تقویم کاری','برنامه شخصی و نوبت‌های من'), CardBox(child:Column(children:[ Row(children:[IconButton(onPressed:()=>p.moveMonth(-1),icon:AppIcon(HugeIcons.strokeRoundedChevronRight)),Expanded(child:Column(children:[Text(jm.monthLabel,style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),Text('تقویم شمسی',style:TextStyle(color:muted,fontSize:11))])),IconButton(onPressed:()=>p.moveMonth(1),icon:AppIcon(HugeIcons.strokeRoundedChevronLeft))]), SizedBox(height:12), Row(children:JalaliDate.weekDays.map((w)=>Expanded(child:Center(child:Text(w.substring(0,1),style:TextStyle(color:muted,fontSize:11))))).toList()), SizedBox(height:8), GridView.builder(shrinkWrap:true,physics:NeverScrollableScrollPhysics(),gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:7,mainAxisSpacing:5,crossAxisSpacing:4),itemCount:42,itemBuilder:(context,i){final d=days[i];final j=JalaliDate.fromGregorian(d);final inMonth=j.year==jm.year&&j.month==jm.month;final chosen=d.year==p.selected.year&&d.month==p.selected.month&&d.day==p.selected.day;final isToday=j.year==today.year&&j.month==today.month&&j.day==today.day;final has=p.onDate(d).isNotEmpty;return AnimatedContainer(duration:Duration(milliseconds:220),decoration:BoxDecoration(gradient:chosen?PersonnelTheme.gradient:null,color:chosen?null:(isToday?PersonnelTheme.primary.withValues(alpha:.15):Colors.white.withValues(alpha:.02)),borderRadius:BorderRadius.circular(12),border:Border.all(color:chosen?PersonnelTheme.glow:isToday?PersonnelTheme.primaryBright:PersonnelTheme.border)),child:InkWell(borderRadius:BorderRadius.circular(12),onTap:()=>p.choose(d),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(digits(j.day.toString()),style:TextStyle(color:chosen?Colors.white:inMonth?ink:muted.withValues(alpha:.35),fontWeight:chosen||isToday?FontWeight.w900:FontWeight.normal)),SizedBox(height:3),Container(width:has?12:4,height:3,decoration:BoxDecoration(color:has?(chosen?Colors.white:PersonnelTheme.primaryBright):Colors.transparent,borderRadius:BorderRadius.circular(4)))])));}), Row(children:[Text('• امروز',style:TextStyle(color:PersonnelTheme.glow,fontSize:11)),Spacer(),TextButton(onPressed:()=>p.choose(DateTime.now()),child:Text('رفتن به امروز'))])])), SizedBox(height:8), CardBox(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('برنامه روز '+selected.label,style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)),SizedBox(height:10),Row(children:[Expanded(child:_AnimatedCalendarStat(title:'ساعت آزاد',value:free,color:PersonnelTheme.success)),SizedBox(width:8),Expanded(child:_AnimatedCalendarStat(title:'نوبت رزروشده',value:p.dayBookings.length,color:PersonnelTheme.warning))]),SizedBox(height:12),Wrap(spacing:6,runSpacing:6,children:slots.map((t){final busy=booked.contains(timeKey(t));final c=busy?PersonnelTheme.danger:PersonnelTheme.success;return Container(width:62,padding:EdgeInsets.symmetric(vertical:8),decoration:BoxDecoration(color:c.withValues(alpha:.1),borderRadius:BorderRadius.circular(10)),child:Column(children:[Text(digits(timeKey(t)),style:TextStyle(color:c,fontWeight:FontWeight.bold,fontSize:11)),Text(busy?'رزرو':'آزاد',style:TextStyle(color:c,fontSize:9))]));}).toList())])), Heading('نوبت‌های روز',right:digits(filtered.length.toString())+' مورد'),Wrap(spacing:6,children:[ChoiceChip(label:Text('همه'),selected:filter==null,onSelected:(_)=>setState(()=>filter=null)),...BookingStatus.values.map((st)=>ChoiceChip(label:Text(statusLabel(st)),selected:filter==st,onSelected:(_)=>setState(()=>filter=st)))]),if(filtered.isEmpty)Empty('برای این تاریخ نوبتی ثبت نشده است'),...filtered.map((b)=>BookingCard(b,action:()=>showBookingMenu(context,p,b),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BookingDetailScreen(booking:b,provider:p))))) ]); }); }
