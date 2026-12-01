@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../data/personnel_models.dart';
 import '../utils/jalali_date.dart';
+import '../theme/personnel_theme.dart';
 import '../data/personnel_mock_repository.dart';
 
 DateTime _parseWalletDate(String raw){
@@ -92,4 +93,15 @@ class ShiftProvider extends ChangeNotifier {
   notifyListeners();
  }
  void cancelRequest(ShiftChangeRequest request){if(request.status==ShiftRequestStatus.pending){repo.shiftRequests.remove(request);notifyListeners();}}
+}
+
+/// Cycles through the four palettes shared with the main DateTime app.
+class PaletteProvider extends ChangeNotifier {
+ int index=3;
+ String get label=>PersonnelPalette.all[index].label;
+ void next(){
+  index=(index+1)%PersonnelPalette.all.length;
+  PersonnelTheme.activate(index);
+  notifyListeners();
+ }
 }
