@@ -20,6 +20,9 @@ dependencies:
   pdf: ^3.11.3
   printing: ^5.14.2
   url_launcher: ^6.3.2
+dependency_overrides:
+  archive: 4.0.8
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
