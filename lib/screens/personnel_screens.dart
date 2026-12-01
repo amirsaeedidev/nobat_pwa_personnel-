@@ -458,9 +458,11 @@ class _CustomerRequestsScreenState extends State<CustomerRequestsScreen> {
       padding:EdgeInsets.symmetric(horizontal:12,vertical:8),
       child:SegmentedButton<int>(
        segments:[
-        ButtonSegment(value:0,label:Text('جدید')),
-        ButtonSegment(value:1,label:Text('پذیرفته')),
-        ButtonSegment(value:2,label:Text('رد شده')),
+        ButtonSegment(value:0,label:Text('همه')),
+        ButtonSegment(value:1,label:Text('در انتظار')),
+        ButtonSegment(value:2,label:Text('تأیید شد')),
+        ButtonSegment(value:3,label:Text('رد شد')),
+        ButtonSegment(value:4,label:Text('تکمیل شد')),
        ],
        selected:{filter},
        onSelectionChanged:(values)=>setState(()=>filter=values.first),
@@ -478,11 +480,11 @@ class _CustomerRequestsScreenState extends State<CustomerRequestsScreen> {
             padding:EdgeInsets.only(bottom:10),
             child:Dismissible(
              key:ValueKey('req-${booking.id}'),
-             direction:filter==0?DismissDirection.horizontal:DismissDirection.none,
+             direction:filter==1?DismissDirection.horizontal:DismissDirection.none,
              background:SwipeBg(true),
              secondaryBackground:SwipeBg(false),
              confirmDismiss:(direction) async {
-              if(filter!=0)return false;
+              if(filter!=1)return false;
               final accepted=direction==DismissDirection.startToEnd;
               final confirmed=await showDialog<bool>(
                context:context,
