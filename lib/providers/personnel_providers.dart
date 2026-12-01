@@ -19,13 +19,15 @@ class DashboardProvider extends ChangeNotifier {
  List<Booking> get today=>repo.bookings.where((b)=>b.date.day==DateTime.now().day&&b.date.month==DateTime.now().month).toList();
  void respond(String id,bool accepted){final b=repo.bookings.firstWhere((b)=>b.id==id);b.status=accepted?BookingStatus.confirmed:BookingStatus.cancelled;notifyListeners();}
 }
+DateTime _jalaliMonthStart(DateTime date){final j=JalaliDate.fromGregorian(date);return JalaliDate(j.year,j.month,1).toGregorian();}
 class CalendarProvider extends ChangeNotifier {
  CalendarProvider(this.repo);final PersonnelMockRepository repo;
- DateTime selected=DateTime.now(),month=DateTime(DateTime.now().year,DateTime.now().month);
+ DateTime selected=DateTime.now();
+ late DateTime month = _jalaliMonthStart(DateTime.now());
  List<Booking> get dayBookings=>onDate(selected);
  List<Booking> onDate(DateTime d)=>repo.bookings.where((b)=>b.date.year==d.year&&b.date.month==d.month&&b.date.day==d.day).toList();
  void choose(DateTime d){selected=d;notifyListeners();}
- void moveMonth(int delta){final jalali=JalaliDate.fromGregorian(month).addMonths(delta);month=DateTime(jalali.toGregorian().year,jalali.toGregorian().month,1);notifyListeners();}
+ void moveMonth(int delta){final jalali=JalaliDate.fromGregorian(month).addMonths(delta);month=JalaliDate(jalali.year,jalali.month,1).toGregorian();notifyListeners();}
  void showMonth(DateTime date){month=DateTime(date.year,date.month,1);notifyListeners();}
  void requestMove(Booking b,DateTime newDate,String newTime,String note){b.requestType=BookingRequestType.move;b.requestDate=newDate;b.requestTime=newTime;b.requestNote=note;b.requestStatus=BookingRequestStatus.pending;notifyListeners();}
  void requestCancel(Booking b,String note){b.requestType=BookingRequestType.cancel;b.requestDate=null;b.requestTime=null;b.requestNote=note;b.requestStatus=BookingRequestStatus.pending;notifyListeners();}
