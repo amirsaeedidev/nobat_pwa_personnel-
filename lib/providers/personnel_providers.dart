@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../data/personnel_models.dart';
+import '../utils/jalali_date.dart';
 import '../data/personnel_mock_repository.dart';
 
 DateTime _parseWalletDate(String raw){
@@ -24,7 +25,8 @@ class CalendarProvider extends ChangeNotifier {
  List<Booking> get dayBookings=>onDate(selected);
  List<Booking> onDate(DateTime d)=>repo.bookings.where((b)=>b.date.year==d.year&&b.date.month==d.month&&b.date.day==d.day).toList();
  void choose(DateTime d){selected=d;notifyListeners();}
- void moveMonth(int delta){month=DateTime(month.year,month.month+delta);notifyListeners();}
+ void moveMonth(int delta){final jalali=JalaliDate.fromGregorian(month).addMonths(delta);month=DateTime(jalali.toGregorian().year,jalali.toGregorian().month,1);notifyListeners();}
+ void showMonth(DateTime date){month=DateTime(date.year,date.month,1);notifyListeners();}
  void requestMove(Booking b,DateTime newDate,String newTime,String note){b.requestType=BookingRequestType.move;b.requestDate=newDate;b.requestTime=newTime;b.requestNote=note;b.requestStatus=BookingRequestStatus.pending;notifyListeners();}
  void requestCancel(Booking b,String note){b.requestType=BookingRequestType.cancel;b.requestDate=null;b.requestTime=null;b.requestNote=note;b.requestStatus=BookingRequestStatus.pending;notifyListeners();}
 }
