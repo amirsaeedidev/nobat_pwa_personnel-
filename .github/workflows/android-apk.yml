@@ -3,6 +3,8 @@ name: Build Android APK
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -30,6 +32,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.41.5'
           channel: stable
           cache: true
 
@@ -38,6 +41,9 @@ jobs:
           if [ ! -d android ]; then
             flutter create --platforms=android --org com.datetime --project-name datetime_personnel .
           fi
+
+      - name: Verify Flutter toolchain
+        run: flutter --version
 
       - name: Install dependencies
         run: flutter pub get

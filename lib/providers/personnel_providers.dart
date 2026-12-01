@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../data/personnel_models.dart';
+import '../utils/jalali_date.dart';
+import '../theme/personnel_theme.dart';
 import '../data/personnel_mock_repository.dart';
 
 DateTime _parseWalletDate(String raw){
@@ -18,13 +21,16 @@ class DashboardProvider extends ChangeNotifier {
  List<Booking> get today=>repo.bookings.where((b)=>b.date.day==DateTime.now().day&&b.date.month==DateTime.now().month).toList();
  void respond(String id,bool accepted){final b=repo.bookings.firstWhere((b)=>b.id==id);b.status=accepted?BookingStatus.confirmed:BookingStatus.cancelled;notifyListeners();}
 }
+DateTime _jalaliMonthStart(DateTime date){final j=JalaliDate.fromGregorian(date);return JalaliDate(j.year,j.month,1).toGregorian();}
 class CalendarProvider extends ChangeNotifier {
  CalendarProvider(this.repo);final PersonnelMockRepository repo;
- DateTime selected=DateTime.now(),month=DateTime(DateTime.now().year,DateTime.now().month);
+ DateTime selected=DateTime.now();
+ late DateTime month = _jalaliMonthStart(DateTime.now());
  List<Booking> get dayBookings=>onDate(selected);
  List<Booking> onDate(DateTime d)=>repo.bookings.where((b)=>b.date.year==d.year&&b.date.month==d.month&&b.date.day==d.day).toList();
  void choose(DateTime d){selected=d;notifyListeners();}
- void moveMonth(int delta){month=DateTime(month.year,month.month+delta);notifyListeners();}
+ void moveMonth(int delta){final jalali=JalaliDate.fromGregorian(month).addMonths(delta);month=JalaliDate(jalali.year,jalali.month,1).toGregorian();notifyListeners();}
+ void showMonth(DateTime date){month=DateTime(date.year,date.month,1);notifyListeners();}
  void requestMove(Booking b,DateTime newDate,String newTime,String note){b.requestType=BookingRequestType.move;b.requestDate=newDate;b.requestTime=newTime;b.requestNote=note;b.requestStatus=BookingRequestStatus.pending;notifyListeners();}
  void requestCancel(Booking b,String note){b.requestType=BookingRequestType.cancel;b.requestDate=null;b.requestTime=null;b.requestNote=note;b.requestStatus=BookingRequestStatus.pending;notifyListeners();}
 }
@@ -88,4 +94,24 @@ class ShiftProvider extends ChangeNotifier {
   notifyListeners();
  }
  void cancelRequest(ShiftChangeRequest request){if(request.status==ShiftRequestStatus.pending){repo.shiftRequests.remove(request);notifyListeners();}}
+}
+
+/// Cycles through the four palettes shared with the main DateTime app.
+class PaletteProvider extends ChangeNotifier {
+ PaletteProvider(){_restore();}
+ int index=3;
+ String get label=>PersonnelPalette.all[index].label;
+ Future<void> _restore() async {
+  final prefs=await SharedPreferences.getInstance();
+  index=prefs.getInt('personnel_palette_index')??3;
+  index=index%PersonnelPalette.all.length;
+  PersonnelTheme.activate(index);
+  notifyListeners();
+ }
+ void next(){
+  index=(index+1)%PersonnelPalette.all.length;
+  PersonnelTheme.activate(index);
+  SharedPreferences.getInstance().then((prefs)=>prefs.setInt('personnel_palette_index',index));
+  notifyListeners();
+ }
 }
