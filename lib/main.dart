@@ -23,8 +23,9 @@ class PersonnelApp extends StatelessWidget {
           ChangeNotifierProvider(create: (c) => CustomerProvider(c.read<PersonnelMockRepository>())),
           ChangeNotifierProvider(create: (c) => NoticeProvider(c.read<PersonnelMockRepository>())),
           ChangeNotifierProvider(create: (c) => ShiftProvider(c.read<PersonnelMockRepository>())),
+          ChangeNotifierProvider(create: (_) => PaletteProvider()),
         ],
-        child: MaterialApp(
+        child: Consumer<PaletteProvider>(builder: (context, palette, _) => MaterialApp(
           title: 'DateTime | پرسنل',
           debugShowCheckedModeBanner: false,
           locale: const Locale('fa', 'IR'),
@@ -35,11 +36,12 @@ class PersonnelApp extends StatelessWidget {
             GlobalCupertinoLocalizations.delegate,
           ],
           theme: PersonnelTheme.data,
+          themeAnimationDuration: const Duration(milliseconds: 420),
           builder: (context, child) => Directionality(
             textDirection: TextDirection.rtl,
             child: child ?? const SizedBox(),
           ),
           home: const PersonnelShell(),
-        ),
+        )),
       );
 }
