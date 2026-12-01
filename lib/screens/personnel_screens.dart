@@ -188,7 +188,7 @@ class DashboardScreen extends StatelessWidget {
   final today=p.today;
   final receipts=p.repo.transactions.where((t)=>t.kind=='income').length;
   return ListView(padding:EdgeInsets.fromLTRB(16,4,16,24),children:[
-   _DailySummaryCard(income:money(p.income),appointments:digits(today.length.toString()),receipts:digits(receipts.toString()),onAppointments:onCalendar??(){},onReceipts:onWallet??(){}),
+   _DailySummaryCard(income:p.income,appointments:digits(today.length.toString()),receipts:digits(receipts.toString()),onAppointments:onCalendar??(){},onReceipts:onWallet??(){}),
    SizedBox(height:20),
    _SectionTitle('رزروهای امروز',onTap:onCalendar),
    SizedBox(height:10),
@@ -219,11 +219,11 @@ class DashboardScreen extends StatelessWidget {
 
 class _DailySummaryCard extends StatelessWidget {
  const _DailySummaryCard({required this.income,required this.appointments,required this.receipts,required this.onAppointments,required this.onReceipts});
- final String income,appointments,receipts;final VoidCallback onAppointments,onReceipts;
+ final int income;final String appointments,receipts;final VoidCallback onAppointments,onReceipts;
  @override Widget build(BuildContext context)=>CardBox(child:Column(children:[
   Row(children:[Expanded(child:Text('آمار امروز',style:TextStyle(color:PersonnelTheme.textPrimary,fontSize:20,fontWeight:FontWeight.w900))),Icon(Icons.bar_chart_rounded,color:PersonnelTheme.primaryBright,size:30)]),
   SizedBox(height:12),
-  TweenAnimationBuilder<double>(tween:Tween(begin:0,end:1),duration:Duration(milliseconds:850),curve:Curves.easeOutCubic,builder:(context,v,_)=>Text(income,textAlign:TextAlign.center,style:TextStyle(color:PersonnelTheme.textPrimary,fontSize:32,fontWeight:FontWeight.w900,letterSpacing:1))),
+  TweenAnimationBuilder<double>(tween:Tween(begin:0,end:income.toDouble()),duration:Duration(milliseconds:900),curve:Curves.easeOutCubic,builder:(context,v,_)=>Text(money(v.round()),textAlign:TextAlign.center,style:TextStyle(color:PersonnelTheme.textPrimary,fontSize:32,fontWeight:FontWeight.w900,letterSpacing:1))),
   SizedBox(height:16),
   Row(children:[
    Expanded(child:_SummaryMetric(icon:HugeIcons.strokeRoundedReceipt,label:'رسید دریافت',value:receipts,onTap:onReceipts)),
@@ -243,7 +243,7 @@ class _SummaryMetric extends StatelessWidget {
    Container(width:42,height:42,decoration:BoxDecoration(gradient:PersonnelTheme.gradient,borderRadius:BorderRadius.circular(13),boxShadow:[BoxShadow(color:PersonnelTheme.glow.withValues(alpha:.25),blurRadius:10)]),child:AppIcon(icon,color:Colors.white,size:23)),
    SizedBox(width:9),
    Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    TweenAnimationBuilder<double>(tween:Tween(begin:0,end:double.tryParse(value.replaceAll('٬','').replaceAll(',',''))??0),duration:Duration(milliseconds:700),builder:(context,v,_)=>Text(digits(v.round().toString()),style:TextStyle(color:PersonnelTheme.textPrimary,fontSize:21,fontWeight:FontWeight.w900))),
+    TweenAnimationBuilder<double>(tween:Tween(begin:0,end:double.tryParse(toEnglishDigits(value).replaceAll('٬','').replaceAll(',',''))??0),duration:Duration(milliseconds:700),builder:(context,v,_)=>Text(digits(v.round().toString()),style:TextStyle(color:PersonnelTheme.textPrimary,fontSize:21,fontWeight:FontWeight.w900))),
     Text(label,style:TextStyle(color:PersonnelTheme.textSecondary,fontSize:11),maxLines:1,overflow:TextOverflow.ellipsis),
    ])),
   ]),
